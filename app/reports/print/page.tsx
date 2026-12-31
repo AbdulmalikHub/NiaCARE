@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { requirePermission, resolveScope, branchOptions } from '@/lib/auth'
 import { buildReport, isReportKey, type ReportKey } from '@/lib/reports'
@@ -30,7 +31,7 @@ export default async function ReportPrintPage({ searchParams }: { searchParams: 
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">{report.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{report.description}</p>
         </div>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-extrabold text-lime">N</span>
+        <Image src="/nia-mark.webp" alt="NIA Quality Care" width={56} height={56} className="size-14 shrink-0 object-contain" />
       </header>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm sm:grid-cols-4">

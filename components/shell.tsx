@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -68,7 +69,9 @@ export function AppShell({
     <div className="flex h-full flex-col bg-primary text-white">
       <div className="flex items-center justify-between px-5 pb-5 pt-5">
         <Link href={homeHref} className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <span className="flex size-10 items-center justify-center rounded-xl bg-lime text-lg font-extrabold text-lime-foreground">N</span>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white p-2">
+            <Image src="/nia-mark.webp" alt="" width={44} height={44} className="size-full object-contain" />
+          </span>
           <span>
             <span className="block text-lg font-extrabold leading-tight tracking-tight">NiaCare</span>
             <span className="block max-w-[170px] truncate text-[11px] font-medium text-white/60">{practiceName}</span>
