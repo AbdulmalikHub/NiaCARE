@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { can, requireAnyPermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { fmtDate, diffDays, todayStr } from '@/lib/dates'
@@ -6,6 +7,8 @@ import { getRules } from '@/lib/rules'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, Stat, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
+
+export const metadata: Metadata = { title: 'IPC Findings · NiaCare' }
 
 type FindingRow = {
   id: string; ipc_audit_id: string; period_label: string; audit_date: string; audit_status: string; domain: string; name: string; result: string; finding: string | null;

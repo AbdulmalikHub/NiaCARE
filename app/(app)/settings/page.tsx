@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { AUDIT_MODULES } from '@/lib/audits'
@@ -7,6 +8,8 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, SectionTitle, btn } from '@/components/ui'
 import type { SP } from '@/lib/params'
+
+export const metadata: Metadata = { title: 'Rules & Targets · NiaCare' }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('settings.manage')

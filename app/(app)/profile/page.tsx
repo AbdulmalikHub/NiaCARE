@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { requireUser } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { fmtDateTime } from '@/lib/dates'
@@ -8,6 +9,8 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, DetailRow, PageHeader, SectionTitle, btn } from '@/components/ui'
 import type { SP } from '@/lib/params'
+
+export const metadata: Metadata = { title: 'My profile · NiaCare' }
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requireUser()

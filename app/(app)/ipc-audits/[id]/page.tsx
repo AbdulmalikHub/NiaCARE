@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import { can, requireAnyPermission } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
@@ -10,6 +11,8 @@ import { IpcChecklist } from '@/components/ipc-checklist'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, SectionTitle, Stat, btn, statusBadgeTone } from '@/components/ui'
 import { addQuery, type SP } from '@/lib/params'
+
+export const metadata: Metadata = { title: 'IPC audit checklist · NiaCare' }
 
 export default async function IpcAuditDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const { id } = await params

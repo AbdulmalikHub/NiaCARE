@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -8,6 +9,8 @@ import { createAppointment, sendAppointmentReminder, updateAppointmentStatus } f
 import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, SectionTitle, Tabs, btn, statusBadgeTone } from '@/components/ui'
+
+export const metadata: Metadata = { title: 'Appointments · NiaCare' }
 
 const VIEWS = [
   { id: 'today', label: 'Today' },

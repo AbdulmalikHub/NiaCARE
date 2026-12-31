@@ -15,10 +15,9 @@ const plexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: { absolute: 'Dental Facility Management System' },
-  applicationName: 'Dental Facility Management System',
+  title: 'NiaCare — Dental Practice Operations & Intelligence',
   description:
-    'Dental Facility Management System — treatment, follow-ups, appointments, recalls, safety and audits for dental practices.',
+    'NiaCare is the operational intelligence layer for dental practices: workflows, notifications, audits and management action.',
 }
 
 export const viewport: Viewport = {

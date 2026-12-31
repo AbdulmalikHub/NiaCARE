@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { branchOptions, can, requireAnyPermission } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
@@ -6,6 +7,8 @@ import { ACTION_SOURCES, MODULES, moduleLabel } from '@/lib/constants'
 import { addQuery, one, type SP } from '@/lib/params'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, Stat, Tabs, btn, statusBadgeTone } from '@/components/ui'
+
+export const metadata: Metadata = { title: 'Management Actions · NiaCare' }
 
 const VIEWS = [
   { id: 'open', label: 'Open' },

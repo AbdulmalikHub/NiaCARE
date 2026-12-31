@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import { can, requireAnyPermission } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -12,6 +13,8 @@ import { IpcChecklist } from '@/components/ipc-checklist'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, SectionTitle, Stat, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import { addQuery, one, type SP } from '@/lib/params'
+
+export const metadata: Metadata = { title: 'Audit workspace · NiaCare' }
 
 const TABS = [
   { key: 'treatment', label: 'Card 1 · Treatment' },

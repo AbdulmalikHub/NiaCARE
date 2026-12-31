@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import { branchOptions, resolveScope, requirePermission } from '@/lib/auth'
 import { computeAllModules, fmtValue, type Insight } from '@/lib/intelligence'
 import { MODULES, type ModuleKey } from '@/lib/constants'
@@ -12,6 +13,8 @@ import { BreakdownBars, TrendChart } from '@/components/charts'
 import {
   Badge, Card, ExceptionList, InsightList, KpiTile, PageHeader, SectionTitle, StatusPill, TableShell, btn, statusBadgeTone,
 } from '@/components/ui'
+
+export const metadata: Metadata = { title: 'Intelligence card · NiaCare' }
 
 const BLURBS: Record<ModuleKey, string> = {
   treatment: 'Treatment plans by status, acceptance rate, pending value and progression from acceptance to a booked appointment.',

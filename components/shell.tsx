@@ -1,8 +1,8 @@
 'use client'
 
-import Link, { useLinkStatus } from 'next/link'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   AlertTriangle, BarChart3, Bell, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, LayoutDashboard, ListChecks,
   MessageCircle, Menu, PhoneCall, PlusCircle, RefreshCcw, Settings, ShieldAlert, Stethoscope, UserRound, Users, X, LogOut,
@@ -26,48 +26,24 @@ function isActive(pathname: string, href: string) {
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
-/* Fixed-size hint inside each Link, so the clicked item acknowledges the tap without shifting layout */
-function NavPending() {
-  const { pending } = useLinkStatus()
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'ml-auto size-1.5 shrink-0 rounded-full bg-current transition-opacity duration-150',
-        pending ? 'animate-pulse opacity-70' : 'opacity-0',
-      )}
-    />
-  )
-}
-
 export function AppShell({
-  nav, user, practiceName, isDemo, unread, homeHref, children, signOutAction,
+  nav, user, practiceName, isDemo, unread, children, signOutAction,
 }: {
   nav: NavGroup[]
   user: { name: string; roleLabel: string; email: string }
   practiceName: string
   isDemo: boolean
   unread: number
-  homeHref: string
   children: React.ReactNode
   signOutAction: () => Promise<void>
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
-
   const sidebar = (
     <div className="flex h-full flex-col bg-primary text-white">
       <div className="flex items-center justify-between px-5 pb-5 pt-5">
-        <Link href={homeHref} className="flex items-center gap-3" onClick={() => setOpen(false)}>
+        <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
           <span className="flex size-10 items-center justify-center rounded-xl bg-lime text-lg font-extrabold text-lime-foreground">N</span>
           <span>
             <span className="block text-lg font-extrabold leading-tight tracking-tight">NiaCare</span>
@@ -96,7 +72,6 @@ export function AppShell({
                     >
                       <Icon className="size-[18px] shrink-0" strokeWidth={2} />
                       <span className="truncate">{item.label}</span>
-                      <NavPending />
                     </Link>
                   </li>
                 )
@@ -125,21 +100,12 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-surface">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] lg:block">{sidebar}</aside>
-      <div className={cn('fixed inset-0 z-40 lg:hidden', open ? '' : 'pointer-events-none')} aria-hidden={!open}>
-        <button
-          type="button"
-          tabIndex={open ? 0 : -1}
-          className={cn('absolute inset-0 bg-black/40 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0')}
-          aria-label="Close navigation"
-          onClick={() => setOpen(false)}
-        />
-        <aside
-          inert={!open}
-          className={cn('absolute inset-y-0 left-0 w-[280px] shadow-2xl transition-transform duration-200 ease-out', open ? 'translate-x-0' : '-translate-x-full')}
-        >
-          {sidebar}
-        </aside>
-      </div>
+      {open ? (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-[280px] shadow-2xl">{sidebar}</aside>
+        </div>
+      ) : null}
       <div className="lg:pl-[260px]">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-white/85 px-4 backdrop-blur md:px-8">
           <div className="flex items-center gap-2">

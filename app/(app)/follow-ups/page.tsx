@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { fmtDate, todayStr } from '@/lib/dates'
@@ -9,6 +10,8 @@ import { Badge, Card, EmptyState, PageHeader, Tabs, btn, statusBadgeTone } from 
 import { FollowUpForm } from './follow-up-form'
 import { refreshEngineAction } from '@/app/actions/management'
 import { SubmitButton } from '@/components/form'
+
+export const metadata: Metadata = { title: 'Follow-ups · NiaCare' }
 
 const VIEWS = [
   { id: 'overdue', label: 'Overdue' },

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { allowedBranchIds, branchOptions, requirePermission } from '@/lib/auth'
 import { all, inClause } from '@/lib/db'
 import { fmtDate, fmtDateTime, todayStr } from '@/lib/dates'
@@ -9,6 +10,8 @@ import { createComplaint, updateComplaint } from '@/app/actions/ops'
 import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, SectionTitle, Tabs, btn, statusBadgeTone } from '@/components/ui'
+
+export const metadata: Metadata = { title: 'Patient Experience · NiaCare' }
 
 const VIEWS = [
   { id: 'open', label: 'Open' },

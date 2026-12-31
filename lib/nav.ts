@@ -1,98 +1,85 @@
 import type { SessionUser } from './auth'
 
-export type NavItem = {
-  href: string
-  label: string
-  icon: string
-  /** Any one of these permissions grants access to the section. Omit for sections every signed-in user can open. */
-  permissions?: string[]
-}
+export type NavItem = { href: string; label: string; icon: string; exact?: boolean }
 export type NavGroup = { title: string; items: NavItem[] }
 
-const INTELLIGENCE = ['intelligence.view']
-const ACTIONS = ['actions.manage', 'actions.approve', 'safety.manage']
-const AUDITS = ['audit.conduct', 'intelligence.view']
-const SAFETY_VIEW = ['safety.manage', 'safety.view_all']
-const TREATMENT = ['treatment.view_all', 'treatment.manage']
-const FOLLOWUPS = ['followups.view_all', 'followups.manage']
-const APPOINTMENTS = ['appointments.view_all', 'appointments.manage']
-
-const notifications: NavItem = { href: '/notifications', label: 'Notifications', icon: 'bell' }
-const profile: NavItem = { href: '/profile', label: 'My Profile', icon: 'user' }
-
 const intelligence: NavItem[] = [
-  { href: '/intelligence/treatment', label: 'Treatment Performance', icon: 'stethoscope', permissions: INTELLIGENCE },
-  { href: '/intelligence/appointments', label: 'Follow-up & Appointments', icon: 'calendarClock', permissions: INTELLIGENCE },
-  { href: '/intelligence/recall', label: 'Recall Performance', icon: 'refresh', permissions: INTELLIGENCE },
-  { href: '/intelligence/experience', label: 'Patient Experience', icon: 'message', permissions: INTELLIGENCE },
-  { href: '/intelligence/safety', label: 'Patient Safety & IPC', icon: 'shieldAlert', permissions: INTELLIGENCE },
+  { href: '/intelligence/treatment', label: 'Treatment Performance', icon: 'stethoscope' },
+  { href: '/intelligence/appointments', label: 'Follow-up & Appointments', icon: 'calendarClock' },
+  { href: '/intelligence/recall', label: 'Recall Performance', icon: 'refresh' },
+  { href: '/intelligence/experience', label: 'Patient Experience', icon: 'message' },
+  { href: '/intelligence/safety', label: 'Patient Safety & IPC', icon: 'shieldAlert' },
 ]
 
-function groupsFor(user: SessionUser): NavGroup[] {
+export function navFor(user: SessionUser): NavGroup[] {
+  const has = (p: string) => user.permissions.includes(p)
+  const notifications: NavItem = { href: '/notifications', label: 'Notifications', icon: 'bell' }
+  const hasIntelligence = has('intelligence.view')
+
   if (user.role === 'owner') {
     return [
-      { title: 'Overview', items: [{ href: '/owner', label: 'Practice Overview', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
-      { title: 'Intelligence', items: intelligence },
+      { title: 'Overview', items: [{ href: '/owner', label: 'Practice Overview', icon: 'dashboard' }, notifications] },
+      ...(hasIntelligence ? [{ title: 'Intelligence', items: intelligence }] : []),
       {
         title: 'Leadership',
         items: [
-          { href: '/actions', label: 'Management Actions', icon: 'listChecks', permissions: ACTIONS },
-          { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck', permissions: AUDITS },
-          { href: '/reports', label: 'Reports', icon: 'chart', permissions: ['reports.view'] },
+          { href: '/actions', label: 'Management Actions', icon: 'listChecks' },
+          { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck' },
+          { href: '/reports', label: 'Reports', icon: 'chart' },
         ],
       },
       {
         title: 'Administration',
         items: [
-          { href: '/practice', label: 'Practice & Branches', icon: 'building', permissions: ['practice.manage'] },
-          { href: '/users', label: 'Users & Roles', icon: 'users', permissions: ['users.manage'] },
-          { href: '/settings', label: 'Rules & Targets', icon: 'settings', permissions: ['settings.manage'] },
+          { href: '/practice', label: 'Practice & Branches', icon: 'building' },
+          { href: '/users', label: 'Users & Roles', icon: 'users' },
+          { href: '/settings', label: 'Rules & Targets', icon: 'settings' },
         ],
       },
-      { title: 'Account', items: [profile] },
+      { title: 'Account', items: [{ href: '/profile', label: 'My Profile', icon: 'user' }] },
     ]
   }
 
   if (user.role === 'manager') {
     return [
-      { title: 'Overview', items: [{ href: '/manager', label: 'Operations Dashboard', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
-      { title: 'Intelligence', items: intelligence },
+      { title: 'Overview', items: [{ href: '/manager', label: 'Operations Dashboard', icon: 'dashboard' }, notifications] },
+      ...(hasIntelligence ? [{ title: 'Intelligence', items: intelligence }] : []),
       {
         title: 'Operations',
         items: [
-          { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList', permissions: TREATMENT },
-          { href: '/follow-ups', label: 'Follow-ups', icon: 'phone', permissions: FOLLOWUPS },
-          { href: '/appointments', label: 'Appointments', icon: 'calendar', permissions: APPOINTMENTS },
-          { href: '/recalls', label: 'Recalls', icon: 'refresh', permissions: ['recalls.manage'] },
-          { href: '/experience', label: 'Complaints', icon: 'message', permissions: ['experience.manage'] },
-          { href: '/incidents', label: 'Safety Incidents', icon: 'alert', permissions: SAFETY_VIEW },
-          { href: '/ipc-audits', label: 'IPC Audits', icon: 'clipboardCheck', permissions: SAFETY_VIEW },
-          { href: '/ipc/findings', label: 'IPC Findings', icon: 'shieldAlert', permissions: SAFETY_VIEW },
+          { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList' },
+          { href: '/follow-ups', label: 'Follow-ups', icon: 'phone' },
+          { href: '/appointments', label: 'Appointments', icon: 'calendar' },
+          { href: '/recalls', label: 'Recalls', icon: 'refresh' },
+          { href: '/experience', label: 'Complaints', icon: 'message' },
+          { href: '/incidents', label: 'Safety Incidents', icon: 'alert' },
+          { href: '/ipc-audits', label: 'IPC Audits', icon: 'clipboardCheck' },
+          { href: '/ipc/findings', label: 'IPC Findings', icon: 'shieldAlert' },
         ],
       },
       {
         title: 'Management',
         items: [
-          { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck', permissions: AUDITS },
-          { href: '/actions', label: 'Management Actions', icon: 'listChecks', permissions: ACTIONS },
-          { href: '/reports', label: 'Reports', icon: 'chart', permissions: ['reports.view'] },
+          { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck' },
+          { href: '/actions', label: 'Management Actions', icon: 'listChecks' },
+          { href: '/reports', label: 'Reports', icon: 'chart' },
         ],
       },
-      { title: 'Account', items: [profile] },
+      { title: 'Account', items: [{ href: '/profile', label: 'My Profile', icon: 'user' }] },
     ]
   }
 
   if (user.role === 'dentist') {
     return [
-      { title: 'My Work', items: [{ href: '/dentist', label: 'My Treatment Tasks', icon: 'dashboard', permissions: ['treatment.manage'] }, { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList', permissions: TREATMENT }, notifications] },
-      { title: 'Account', items: [profile] },
+      { title: 'My Work', items: [{ href: '/dentist', label: 'My Treatment Tasks', icon: 'dashboard' }, { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList' }, notifications] },
+      { title: 'Account', items: [{ href: '/profile', label: 'My Profile', icon: 'user' }] },
     ]
   }
 
   if (user.role === 'coordinator') {
     return [
-      { title: 'My Work', items: [{ href: '/coordinator', label: 'My Dashboard', icon: 'dashboard', permissions: ['followups.manage'] }, { href: '/follow-ups', label: 'Follow-ups', icon: 'phone', permissions: FOLLOWUPS }, notifications] },
-      { title: 'Account', items: [profile] },
+      { title: 'My Work', items: [{ href: '/coordinator', label: 'My Dashboard', icon: 'dashboard' }, { href: '/follow-ups', label: 'Follow-ups', icon: 'phone' }, notifications] },
+      { title: 'Account', items: [{ href: '/profile', label: 'My Profile', icon: 'user' }] },
     ]
   }
 
@@ -101,13 +88,13 @@ function groupsFor(user: SessionUser): NavGroup[] {
       {
         title: 'My Work',
         items: [
-          { href: '/front-office', label: "Today's Work", icon: 'dashboard', permissions: ['appointments.manage'] },
-          { href: '/appointments', label: 'Appointments', icon: 'calendar', permissions: APPOINTMENTS },
-          { href: '/recalls', label: 'Recall List', icon: 'refresh', permissions: ['recalls.manage'] },
+          { href: '/front-office', label: "Today's Work", icon: 'dashboard' },
+          { href: '/appointments', label: 'Appointments', icon: 'calendar' },
+          { href: '/recalls', label: 'Recall List', icon: 'refresh' },
           notifications,
         ],
       },
-      { title: 'Account', items: [profile] },
+      { title: 'Account', items: [{ href: '/profile', label: 'My Profile', icon: 'user' }] },
     ]
   }
 
@@ -115,25 +102,15 @@ function groupsFor(user: SessionUser): NavGroup[] {
     {
       title: 'Safety & IPC',
       items: [
-        { href: '/ipc', label: 'Safety Dashboard', icon: 'dashboard', permissions: ['safety.manage'] },
-        { href: '/incidents/new', label: 'Report Incident', icon: 'plus', permissions: ['safety.manage'] },
-        { href: '/incidents', label: 'Incidents & Investigations', icon: 'alert', permissions: SAFETY_VIEW },
-        { href: '/ipc-audits', label: 'IPC Audits', icon: 'clipboardCheck', permissions: SAFETY_VIEW },
-        { href: '/ipc/findings', label: 'IPC Findings', icon: 'shieldAlert', permissions: SAFETY_VIEW },
-        { href: '/actions?kind=corrective', label: 'Corrective Actions', icon: 'listChecks', permissions: ACTIONS },
+        { href: '/ipc', label: 'Safety Dashboard', icon: 'dashboard' },
+        { href: '/incidents/new', label: 'Report Incident', icon: 'plus' },
+        { href: '/incidents', label: 'Incidents & Investigations', icon: 'alert' },
+        { href: '/ipc-audits', label: 'IPC Audits', icon: 'clipboardCheck' },
+        { href: '/ipc/findings', label: 'IPC Findings', icon: 'shieldAlert' },
+        { href: '/actions?kind=corrective', label: 'Corrective Actions', icon: 'listChecks' },
         notifications,
       ],
     },
-    { title: 'Account', items: [profile] },
+    { title: 'Account', items: [{ href: '/profile', label: 'My Profile', icon: 'user' }] },
   ]
-}
-
-/** Only expose sections the user can actually open, so a sidebar click never lands on the access-denied page. */
-export function navFor(user: SessionUser): NavGroup[] {
-  return groupsFor(user)
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => !item.permissions || item.permissions.some((p) => user.permissions.includes(p))),
-    }))
-    .filter((group) => group.items.length > 0)
 }
