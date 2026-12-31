@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { branchOptions, greeting, resolveScope, requirePermission } from '@/lib/auth'
 import { computeAllModules, computeModule, computePracticeHealth, getModuleCtx, type Insight, type ModuleResult } from '@/lib/intelligence'
 import { MODULES, moduleLabel, type ModuleKey } from '@/lib/constants'
@@ -8,8 +7,6 @@ import { fmtDate } from '@/lib/dates'
 import { addQuery, one, periodFrom, type SP } from '@/lib/params'
 import { FilterBar } from '@/components/filter-bar'
 import { Badge, Card, Dot, InsightList, PageHeader, SectionTitle, StatusPill, TrendBars, btn, healthTone } from '@/components/ui'
-
-export const metadata: Metadata = { title: 'Practice Overview · NiaCare' }
 
 const severityRank: Record<Insight['severity'], number> = { critical: 0, warning: 1, info: 2 }
 

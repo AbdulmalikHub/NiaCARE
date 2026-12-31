@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import { allowedBranchIds, branchOptions, requirePermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -9,8 +8,6 @@ import { createRecall, recordRecallOutcome } from '@/app/actions/ops'
 import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, SectionTitle, Tabs, btn, statusBadgeTone } from '@/components/ui'
-
-export const metadata: Metadata = { title: 'Recalls · NiaCare' }
 
 const VIEWS = [
   { id: 'due', label: 'Due now' },

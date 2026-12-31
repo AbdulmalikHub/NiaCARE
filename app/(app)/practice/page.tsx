@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -7,8 +6,6 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, SectionTitle, Stat, btn } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Practice & Branches · NiaCare' }
 
 export default async function PracticePage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('practice.manage')

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { requireUser } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
@@ -8,8 +7,6 @@ import { markAllNotificationsRead, markNotificationRead, resolveNotificationActi
 import { SubmitButton } from '@/components/form'
 import { Badge, Card, EmptyState, PageHeader, Tabs, btn } from '@/components/ui'
 import { addQuery, one, type SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Notifications · NiaCare' }
 
 const VIEWS = [
   { id: 'unread', label: 'Unread' },

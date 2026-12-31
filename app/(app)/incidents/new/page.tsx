@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { branchOptions, requirePermission } from '@/lib/auth'
 import { todayStr } from '@/lib/dates'
 import { INCIDENT_CATEGORIES, INCIDENT_SEVERITIES } from '@/lib/constants'
@@ -8,8 +7,6 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Card, PageHeader, btn } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Report incident · NiaCare' }
 
 export default async function NewIncidentPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('safety.manage')

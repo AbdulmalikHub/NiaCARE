@@ -1,5 +1,5 @@
+import Link from 'next/link'
 import { headers } from 'next/headers'
-import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
@@ -9,8 +9,6 @@ import { SubmitButton, CopyButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, SectionTitle, TableShell, btn } from '@/components/ui'
 import { one, type SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Users & Roles · NiaCare' }
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('users.manage')
@@ -216,7 +214,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Showing the 20 most recent entries. <a href="/reports?report=actions" className={btn.ghost}>Open reports</a></p>
+        <p className="mt-3 text-xs text-muted-foreground">Showing the 20 most recent entries. <Link href="/reports?report=actions" className={btn.ghost}>Open reports</Link></p>
       </Card>
     </div>
   )

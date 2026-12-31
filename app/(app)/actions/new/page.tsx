@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { branchOptions, requirePermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { addDays, todayStr } from '@/lib/dates'
@@ -8,8 +7,6 @@ import { createAction } from '@/app/actions/management'
 import { SubmitButton } from '@/components/form'
 import { Card, PageHeader, btn } from '@/components/ui'
 import { one, periodFrom, type SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'New management action · NiaCare' }
 
 export default async function NewActionPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('actions.manage')

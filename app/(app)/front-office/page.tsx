@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { allowedBranchIds, greeting, requirePermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -9,8 +8,6 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, Stat, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: "Today's Work · NiaCare" }
 
 type Appt = {
   id: string; patient_ref: string; scheduled_date: string; scheduled_time: string; status: string; reminder_sent_at: string | null; confirmed_at: string | null;

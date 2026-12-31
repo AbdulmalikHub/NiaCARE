@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { can, requireAnyPermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
@@ -7,8 +6,6 @@ import { ipcAuditCompliance } from '@/lib/audits'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'IPC Audits · NiaCare' }
 
 export default async function IpcAuditsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requireAnyPermission(['safety.manage', 'safety.view_all'])

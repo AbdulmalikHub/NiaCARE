@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -10,8 +9,6 @@ import { FilterBar } from '@/components/filter-bar'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import { PRIORITIES } from '@/lib/constants'
-
-export const metadata: Metadata = { title: 'Treatment Plans · NiaCare' }
 
 const FILTERS = [
   { id: '', label: 'All plans' },

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { greeting, requirePermission } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { diffDays, fmtDate, todayStr } from '@/lib/dates'
@@ -8,8 +7,6 @@ import { ipcAuditCompliance } from '@/lib/audits'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, SectionTitle, Stat, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Safety & IPC Dashboard · NiaCare' }
 
 export default async function IpcDashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('safety.manage')

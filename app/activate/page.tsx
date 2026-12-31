@@ -1,11 +1,8 @@
-import type { Metadata } from 'next'
 import { AuthLayout } from '@/components/auth-layout'
 import { ActivateForm } from './activate-form'
 import { ensureApp } from '@/lib/seed'
 import { get } from '@/lib/db'
 import { roleLabel } from '@/lib/constants'
-
-export const metadata: Metadata = { title: 'Activate account · NiaCare' }
 
 export default async function ActivatePage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   ensureApp()
