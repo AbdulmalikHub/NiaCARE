@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { branchOptions, greeting, resolveScope, requirePermission } from '@/lib/auth'
 import { computeAllModules, type Insight } from '@/lib/intelligence'
 import { MODULES, moduleLabel } from '@/lib/constants'
@@ -10,8 +9,6 @@ import { FilterBar } from '@/components/filter-bar'
 import { Flash } from '@/components/flash'
 import { Badge, Card, Dot, InsightList, PageHeader, SectionTitle, StatusPill, TrendBars, btn } from '@/components/ui'
 import { getOrCreatePracticeAudit } from '@/lib/audits'
-
-export const metadata: Metadata = { title: 'Operations Dashboard · NiaCare' }
 
 const severityOrder: Record<Insight['severity'], number> = { critical: 0, warning: 1, info: 2 }
 

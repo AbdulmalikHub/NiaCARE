@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { can, requireAnyPermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { fmtDate, quarterLabel } from '@/lib/dates'
@@ -7,8 +6,6 @@ import { getAuditSummary, ipcAuditCompliance } from '@/lib/audits'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, Stat, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Quarterly Audits · NiaCare' }
 
 export default async function AuditsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requireAnyPermission(['audit.conduct', 'intelligence.view'])

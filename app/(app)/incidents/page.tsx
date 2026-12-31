@@ -1,13 +1,10 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { fmtDate, todayStr } from '@/lib/dates'
 import { addQuery, one, type SP } from '@/lib/params'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, Tabs, btn, statusBadgeTone } from '@/components/ui'
-
-export const metadata: Metadata = { title: 'Safety Incidents · NiaCare' }
 
 const VIEWS = [
   { id: 'open', label: 'Open' },

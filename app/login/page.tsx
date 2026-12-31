@@ -1,13 +1,10 @@
 import { redirect } from 'next/navigation'
-import type { Metadata } from 'next'
 import { AuthLayout } from '@/components/auth-layout'
 import { LoginForm } from './login-form'
 import { ensureApp, DEMO_PRACTICE_CODE } from '@/lib/seed'
 import { getSessionUser } from '@/lib/auth'
 import { roleHome, roleLabel } from '@/lib/constants'
 import { all, get } from '@/lib/db'
-
-export const metadata: Metadata = { title: 'Sign in · NiaCare' }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reset?: string; activated?: string }> }) {
   ensureApp()

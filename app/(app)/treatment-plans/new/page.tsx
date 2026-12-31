@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { branchOptions, can, requirePermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { todayStr } from '@/lib/dates'
@@ -7,8 +6,6 @@ import { PRIORITIES, TREATMENT_CATEGORIES } from '@/lib/constants'
 import { createTreatmentPlan } from '@/app/actions/ops'
 import { SubmitButton } from '@/components/form'
 import { Card, PageHeader, btn } from '@/components/ui'
-
-export const metadata: Metadata = { title: 'New treatment plan · NiaCare' }
 
 export default async function NewTreatmentPlanPage() {
   const user = await requirePermission('treatment.manage')

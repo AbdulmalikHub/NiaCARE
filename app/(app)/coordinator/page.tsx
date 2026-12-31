@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { allowedBranchIds, greeting, requirePermission } from '@/lib/auth'
 import { all, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -7,8 +6,6 @@ import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, Stat, btn, statusBadgeTone } from '@/components/ui'
 import { FollowUpForm } from '../follow-ups/follow-up-form'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'My Dashboard · NiaCare' }
 
 type Row = {
   id: string; patient_ref: string; type: string; reason: string | null; due_date: string; status: string; contact_attempts: number; esc: number;

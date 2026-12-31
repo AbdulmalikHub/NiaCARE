@@ -1,13 +1,10 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { branchOptions, requirePermission, resolveScope } from '@/lib/auth'
 import { buildReport, isReportKey, REPORTS, type ReportKey } from '@/lib/reports'
 import { addQuery, one, periodFrom, type SP } from '@/lib/params'
 import { FilterBar } from '@/components/filter-bar'
 import { TrendChart } from '@/components/charts'
 import { Badge, Card, PageHeader, SectionTitle, TableShell, btn, statusBadgeTone } from '@/components/ui'
-
-export const metadata: Metadata = { title: 'Reports · NiaCare' }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('reports.view')

@@ -172,6 +172,26 @@ input[type='number']::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* Route fallback stays invisible for a moment so fast client navigations never flash a skeleton */
+@keyframes route-fallback-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.route-fallback {
+  animation: route-fallback-in 160ms ease-out 120ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-fallback {
+    animation: none;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { Metadata } from 'next'
 import { greeting, requirePermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
@@ -8,8 +7,6 @@ import { fmtValue } from '@/lib/intelligence'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, Stat, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'My Treatment Tasks · NiaCare' }
 
 type PlanRow = {
   id: string; patient_ref: string; plan_date: string; category: string; value: number; priority: string; status: string;

@@ -5,7 +5,7 @@ import { AppShell } from '@/components/shell'
 import { signOutAction } from '@/app/actions/auth'
 import { get } from '@/lib/db'
 import { ensureApp } from '@/lib/seed'
-import { roleLabel } from '@/lib/constants'
+import { roleHome, roleLabel } from '@/lib/constants'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   ensureApp()
@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       practiceName={user.practiceName}
       isDemo={practice?.is_demo === 1}
       unread={unread}
+      homeHref={roleHome(user.role)}
       signOutAction={signOutAction}
     >
       {children}

@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import type { Metadata } from 'next'
 import { can, requireAnyPermission } from '@/lib/auth'
 import { all, get } from '@/lib/db'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
@@ -11,8 +10,6 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, DetailRow, PageHeader, SectionTitle, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
-
-export const metadata: Metadata = { title: 'Treatment plan · NiaCare' }
 
 const TRANSITIONS: Record<string, { status: string; label: string; tone: string }[]> = {
   Presented: [
