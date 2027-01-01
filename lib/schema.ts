@@ -10,9 +10,40 @@ CREATE TABLE IF NOT EXISTS practices (
   email TEXT,
   phone TEXT,
   address TEXT,
+  county TEXT,
   is_demo INTEGER NOT NULL DEFAULT 0,
+  is_platform INTEGER NOT NULL DEFAULT 0,
+  active_status INTEGER NOT NULL DEFAULT 1,
+  deletion_status TEXT,
+  onboarded_at TEXT,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  practice_id TEXT PRIMARY KEY REFERENCES practices(id) ON DELETE CASCADE,
+  monthly_fee_usd REAL NOT NULL DEFAULT 200,
+  billing_cycle_start TEXT NOT NULL,
+  next_due_date TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  grace_started_at TEXT,
+  mpesa_number TEXT,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS subscription_payments (
+  id TEXT PRIMARY KEY,
+  practice_id TEXT NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
+  amount_usd REAL NOT NULL,
+  method TEXT NOT NULL,
+  reference TEXT,
+  paid_at TEXT NOT NULL,
+  cycle_start TEXT NOT NULL,
+  cycle_end TEXT NOT NULL,
+  confirmed_by TEXT,
+  confirmed_by_name TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_subpay_practice ON subscription_payments(practice_id, paid_at);
 
 CREATE TABLE IF NOT EXISTS branches (
   id TEXT PRIMARY KEY,
@@ -541,4 +572,22 @@ CREATE TABLE IF NOT EXISTS engine_state (
   practice_id TEXT PRIMARY KEY,
   last_run_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 `
+
+/** Additive upgrades for databases created before the platform/billing tables existed. */
+export function ensureSchemaUpgrades(db: { exec(sql: string): void; prepare(sql: string): { all(): unknown[] } }) {
+  const columns = new Set((db.prepare('PRAGMA table_info(practices)').all() as { name: string }[]).map((c) => c.name))
+  const addColumn = (name: string, definition: string) => {
+    if (!columns.has(name)) db.exec(`ALTER TABLE practices ADD COLUMN ${definition}`)
+  }
+  addColumn('county', 'county TEXT')
+  addColumn('is_platform', 'is_platform INTEGER NOT NULL DEFAULT 0')
+  addColumn('active_status', 'active_status INTEGER NOT NULL DEFAULT 1')
+  addColumn('deletion_status', 'deletion_status TEXT')
+  addColumn('onboarded_at', 'onboarded_at TEXT')
+}

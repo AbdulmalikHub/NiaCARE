@@ -9,6 +9,7 @@ import {
 import { DEFAULT_AUDIT_CRITERIA, DEFAULT_IPC_ITEMS, DEFAULT_KPI_TARGETS, DEFAULT_RULES } from './rules'
 import { hashPassword } from './auth'
 import { runEngine } from './engine'
+import { seedPlatformLayer } from './platform-seed'
 
 export const DEMO_PASSWORD = 'NiaCare#2026'
 export const DEMO_PRACTICE_CODE = 'NCG-DEMO'
@@ -728,14 +729,17 @@ declare global {
 }
 
 export function ensureApp() {
-  if (globalThis.__niacareSeeded) return
-  const row = get<{ c: number }>('SELECT COUNT(*) AS c FROM practices')
-  if (!row || row.c === 0) {
-    seedDemo()
-    const practice = get<{ id: string }>('SELECT id FROM practices WHERE code = ?', DEMO_PRACTICE_CODE)
-    if (practice) runEngine(practice.id, new Date())
+  if (!globalThis.__niacareSeeded) {
+    const row = get<{ c: number }>('SELECT COUNT(*) AS c FROM practices WHERE is_platform = 0')
+    if (!row || row.c === 0) {
+      seedDemo()
+      const practice = get<{ id: string }>('SELECT id FROM practices WHERE code = ?', DEMO_PRACTICE_CODE)
+      if (practice) runEngine(practice.id, new Date())
+    }
+    globalThis.__niacareSeeded = true
   }
-  globalThis.__niacareSeeded = true
+  // Idempotent platform layer; has its own per-process guard so it runs once after each reload.
+  seedPlatformLayer()
 }
 
 export function nowStamp() {

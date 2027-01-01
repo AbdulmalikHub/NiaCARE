@@ -29,6 +29,20 @@ const intelligence: NavItem[] = [
 ]
 
 function groupsFor(user: SessionUser): NavGroup[] {
+  if (user.role === 'super_admin') {
+    return [
+      {
+        title: 'Platform',
+        items: [
+          { href: '/platform', label: 'Platform Overview', icon: 'dashboard' },
+          { href: '/platform/facilities', label: 'Facilities', icon: 'buildings' },
+          { href: '/platform/onboard', label: 'Onboard Facility', icon: 'plus' },
+          { href: '/platform/revenue', label: 'Revenue & Targets', icon: 'trend' },
+        ],
+      },
+    ]
+  }
+
   if (user.role === 'owner') {
     return [
       { title: 'Overview', items: [{ href: '/owner', label: 'Practice Overview', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
@@ -44,6 +58,7 @@ function groupsFor(user: SessionUser): NavGroup[] {
       {
         title: 'Administration',
         items: [
+          { href: '/billing', label: 'Billing & Subscription', icon: 'wallet', permissions: ['billing.manage'] },
           { href: '/practice', label: 'Practice & Branches', icon: 'building', permissions: ['practice.manage'] },
           { href: '/users', label: 'Users & Roles', icon: 'users', permissions: ['users.manage'] },
           { href: '/settings', label: 'Rules & Targets', icon: 'settings', permissions: ['settings.manage'] },
@@ -76,6 +91,7 @@ function groupsFor(user: SessionUser): NavGroup[] {
           { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck', permissions: AUDITS },
           { href: '/actions', label: 'Management Actions', icon: 'listChecks', permissions: ACTIONS },
           { href: '/reports', label: 'Reports', icon: 'chart', permissions: ['reports.view'] },
+          { href: '/billing', label: 'Billing & Subscription', icon: 'wallet', permissions: ['billing.manage'] },
         ],
       },
       { title: 'Account', items: [profile] },

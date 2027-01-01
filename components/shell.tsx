@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle, BarChart3, Bell, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, LayoutDashboard, ListChecks,
-  MessageCircle, Menu, PhoneCall, PlusCircle, RefreshCcw, Settings, ShieldAlert, Stethoscope, UserRound, Users, X, LogOut,
+  MessageCircle, Menu, PhoneCall, PlusCircle, RefreshCcw, Settings, ShieldAlert, Stethoscope, UserRound, Users, X, LogOut, Wallet, TrendingUp, Globe2, Lock,
 } from 'lucide-react'
 import type { NavGroup } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,17 @@ const ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidt
   dashboard: LayoutDashboard, bell: Bell, stethoscope: Stethoscope, calendarClock: CalendarClock, refresh: RefreshCcw, message: MessageCircle,
   shieldAlert: ShieldAlert, listChecks: ListChecks, clipboardCheck: ClipboardCheck, chart: BarChart3, building: Building2, users: Users,
   settings: Settings, user: UserRound, clipboardList: ClipboardList, phone: PhoneCall, calendar: CalendarDays, alert: AlertTriangle, plus: PlusCircle,
+  wallet: Wallet, buildings: Building2, trend: TrendingUp, globe: Globe2, lock: Lock,
+}
+
+export type ShellContextBadge = { label: string; tone: 'good' | 'warning' | 'critical' | 'neutral' }
+export type ShellContext = { label: string; badge?: ShellContextBadge }
+
+const CONTEXT_BADGE_CLASS: Record<ShellContextBadge['tone'], string> = {
+  good: 'bg-lime text-lime-foreground',
+  warning: 'bg-warning-bg text-warning',
+  critical: 'bg-danger-bg text-danger',
+  neutral: 'bg-white/12 text-white/75',
 }
 
 function initials(name: string) {
@@ -23,7 +34,7 @@ function initials(name: string) {
 
 function isActive(pathname: string, href: string) {
   const base = href.split('?')[0]
-  if (base === '/owner' || base === '/manager' || base === '/dentist' || base === '/coordinator' || base === '/front-office' || base === '/ipc') return pathname === base
+  if (base === '/owner' || base === '/manager' || base === '/dentist' || base === '/coordinator' || base === '/front-office' || base === '/ipc' || base === '/platform' || base === '/billing') return pathname === base
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
@@ -42,7 +53,7 @@ function NavPending() {
 }
 
 export function AppShell({
-  nav, user, practiceName, isDemo, unread, homeHref, children, signOutAction,
+  nav, user, practiceName, isDemo, unread, homeHref, children, signOutAction, context, variant = 'facility', showNotifications = true,
 }: {
   nav: NavGroup[]
   user: { name: string; roleLabel: string; email: string }
@@ -52,6 +63,9 @@ export function AppShell({
   homeHref: string
   children: React.ReactNode
   signOutAction: () => Promise<void>
+  context?: ShellContext
+  variant?: 'facility' | 'platform'
+  showNotifications?: boolean
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -74,13 +88,25 @@ export function AppShell({
           </span>
           <span>
             <span className="block text-lg font-extrabold leading-tight tracking-tight">NiaCare</span>
-            <span className="block max-w-[170px] truncate text-[11px] font-medium text-white/60">{practiceName}</span>
+            <span className="block max-w-[170px] truncate text-[11px] font-medium text-white/60">{variant === 'platform' ? 'Developer Console' : 'Dental System'}</span>
           </span>
         </Link>
         <button type="button" className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">
           <X className="size-5" />
         </button>
       </div>
+      {context ? (
+        <div className="mx-4 mb-5 rounded-xl bg-white/8 px-3.5 py-3 ring-1 ring-inset ring-white/10">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">{variant === 'platform' ? 'Mode' : 'Facility'}</p>
+          <p className="mt-1 truncate text-sm font-semibold text-white" title={context.label}>{context.label}</p>
+          {context.badge ? (
+            <span className={cn('mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide', CONTEXT_BADGE_CLASS[context.badge.tone])}>
+              <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              {context.badge.label}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
         {nav.map((group) => (
           <div key={group.title} className="mb-5">
@@ -156,10 +182,12 @@ export function AppShell({
             {isDemo ? <span className="rounded-full bg-lime-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground ring-1 ring-lime">Demo data</span> : null}
           </div>
           <div className="flex items-center gap-1.5">
-            <Link href="/notifications" className="relative rounded-lg p-2 text-foreground/70 transition hover:bg-surface hover:text-primary" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
-              <Bell className="size-[18px]" />
-              {unread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white tnum">{unread > 99 ? '99+' : unread}</span> : null}
-            </Link>
+            {showNotifications ? (
+              <Link href="/notifications" className="relative rounded-lg p-2 text-foreground/70 transition hover:bg-surface hover:text-primary" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+                <Bell className="size-[18px]" />
+                {unread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white tnum">{unread > 99 ? '99+' : unread}</span> : null}
+              </Link>
+            ) : null}
             <details className="group relative">
               <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-foreground transition hover:bg-surface [&::-webkit-details-marker]:hidden">
                 <span className="flex size-8 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{initials(user.name)}</span>

@@ -1,4 +1,7 @@
-export type Role = 'owner' | 'manager' | 'dentist' | 'coordinator' | 'front_office' | 'ipc'
+export type Role = 'owner' | 'manager' | 'dentist' | 'coordinator' | 'front_office' | 'ipc' | 'super_admin'
+
+/** Platform-level role. Not part of ROLES, so it can never be assigned inside a facility. */
+export const PLATFORM_ROLE: Role = 'super_admin'
 
 export const ROLES: { id: Role; label: string; short: string; home: string; blurb: string }[] = [
   { id: 'owner', label: 'Facility Owner', short: 'Owner', home: '/owner', blurb: 'Practice-wide intelligence & leadership' },
@@ -10,10 +13,12 @@ export const ROLES: { id: Role; label: string; short: string; home: string; blur
 ]
 
 export function roleLabel(role: string) {
+  if (role === PLATFORM_ROLE) return 'Super Admin / Developer'
   return ROLES.find((r) => r.id === role)?.label ?? role
 }
 
 export function roleHome(role: string) {
+  if (role === PLATFORM_ROLE) return '/platform'
   return ROLES.find((r) => r.id === role)?.home ?? '/login'
 }
 
@@ -33,6 +38,7 @@ export const PERMISSIONS: { key: string; label: string; group: string }[] = [
   { key: 'audit.conduct', label: 'Conduct quarterly practice audits', group: 'Management' },
   { key: 'actions.manage', label: 'Assign, verify and close management actions', group: 'Management' },
   { key: 'actions.approve', label: 'Approve and close management actions', group: 'Management' },
+  { key: 'billing.manage', label: 'Manage the facility subscription and billing', group: 'Administration' },
   { key: 'practice.manage', label: 'Manage practice and branches', group: 'Administration' },
   { key: 'users.manage', label: 'Manage users, roles and permissions', group: 'Administration' },
   { key: 'settings.manage', label: 'Configure rules, targets and checklists', group: 'Administration' },
@@ -41,17 +47,21 @@ export const PERMISSIONS: { key: string; label: string; group: string }[] = [
 export const DEFAULT_ROLE_PERMISSIONS: Record<Role, string[]> = {
   owner: [
     'intelligence.view', 'reports.view', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
-    'safety.view_all', 'actions.manage', 'actions.approve', 'practice.manage', 'users.manage', 'settings.manage',
+    'safety.view_all', 'actions.manage', 'actions.approve', 'billing.manage', 'practice.manage', 'users.manage', 'settings.manage',
   ],
   manager: [
     'intelligence.view', 'reports.view', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
-    'experience.manage', 'safety.view_all', 'audit.conduct', 'actions.manage',
+    'experience.manage', 'safety.view_all', 'audit.conduct', 'actions.manage', 'billing.manage',
   ],
   dentist: ['treatment.manage'],
   coordinator: ['followups.manage'],
   front_office: ['appointments.manage', 'recalls.manage'],
   ipc: ['safety.manage'],
+  super_admin: [],
 }
+
+/** Roles that can view and manage a facility's subscription and billing. */
+export const BILLING_ROLES: Role[] = ['owner', 'manager']
 
 export const PLAN_STATUSES = ['Presented', 'Accepted', 'Partially accepted', 'Scheduled', 'Started', 'Completed', 'Deferred', 'Declined'] as const
 export const ACCEPTED_STATUSES = ['Accepted', 'Partially accepted', 'Scheduled', 'Started', 'Completed']

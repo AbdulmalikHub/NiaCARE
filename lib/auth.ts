@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import { all, get, run } from './db'
 import { newId, newToken } from './ids'
 import { nowISO } from './dates'
-import type { Role } from './constants'
+import { PLATFORM_ROLE, roleHome, type Role } from './constants'
 
 export const SESSION_COOKIE = 'nia_session'
 const SESSION_DAYS = 14
@@ -119,6 +119,22 @@ export async function requireAnyPermission(permissions: string[]): Promise<Sessi
   const user = await requireUser()
   if (!permissions.some((p) => can(user, p))) redirect('/forbidden')
   return user
+}
+
+export function isPlatformAdmin(user: SessionUser) {
+  return user.role === PLATFORM_ROLE
+}
+
+/** Platform console access. Super Admins belong to the NiaCare platform, never to a facility. */
+export async function requirePlatformAdmin(): Promise<SessionUser> {
+  const user = await requireUser()
+  if (!isPlatformAdmin(user)) redirect(roleHome(user.role))
+  return user
+}
+
+/** Facility billing access, granted to the Facility Owner and Practice Manager. */
+export function canManageBilling(user: SessionUser) {
+  return !isPlatformAdmin(user) && can(user, 'billing.manage')
 }
 
 /** Branch ids the user may read. Owner sees every active branch in the practice. */

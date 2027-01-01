@@ -1,5 +1,6 @@
 'use server'
 
+import crypto from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { get, run } from '@/lib/db'
 import { newId, newToken } from '@/lib/ids'
@@ -7,6 +8,7 @@ import { nowISO } from '@/lib/dates'
 import { roleHome } from '@/lib/constants'
 import { createSession, destroySession, hashPassword, logActivity, verifyPassword } from '@/lib/auth'
 import { ensureApp } from '@/lib/seed'
+import { DEFAULT_DEV_ACCESS_CODE } from '@/lib/platform-seed'
 
 export type AuthState = { error?: string; link?: string; message?: string; ok?: boolean }
 
@@ -44,6 +46,31 @@ export async function quickDemoLogin(formData: FormData): Promise<void> {
 export async function signOutAction(): Promise<void> {
   await destroySession()
   redirect('/login')
+}
+
+/**
+ * Hidden developer console sign-in. The platform account is separate from every
+ * facility and is only reachable with the access code, not from the staff picker.
+ */
+export async function developerLoginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  ensureApp()
+  const email = clean(formData.get('email')).toLowerCase()
+  const code = clean(formData.get('code'))
+  if (!email || !code) return { error: 'Enter the developer email and access code.' }
+
+  const expected = process.env.PLATFORM_ACCESS_CODE || DEFAULT_DEV_ACCESS_CODE
+  const given = crypto.createHash('sha256').update(code).digest()
+  const wanted = crypto.createHash('sha256').update(expected).digest()
+  const codeMatches = crypto.timingSafeEqual(given, wanted)
+
+  const user = get<{ id: string; is_active: number; practice_id: string; full_name: string }>(
+    `SELECT id, is_active, practice_id, full_name FROM users WHERE email = ? AND role = 'super_admin'`, email,
+  )
+  if (!codeMatches || !user || !user.is_active) return { error: 'Incorrect developer email or access code.' }
+
+  await createSession(user.id)
+  logActivity(user.practice_id, { id: user.id, fullName: user.full_name }, 'Signed in to the developer console', 'user', user.id)
+  redirect('/platform')
 }
 
 export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {

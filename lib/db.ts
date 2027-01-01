@@ -1,13 +1,15 @@
 import { DatabaseSync } from 'node:sqlite'
 import fs from 'node:fs'
 import path from 'node:path'
-import { SCHEMA_SQL } from './schema'
+import { SCHEMA_SQL, ensureSchemaUpgrades } from './schema'
 
 type Param = string | number | null | undefined | boolean
 
 declare global {
   // eslint-disable-next-line no-var
   var __niacareDb: DatabaseSync | undefined
+  // eslint-disable-next-line no-var
+  var __niacareSchemaReady: boolean | undefined
 }
 
 function openDb(): DatabaseSync {
@@ -16,12 +18,16 @@ function openDb(): DatabaseSync {
   const database = new DatabaseSync(file)
   database.exec('PRAGMA journal_mode = WAL')
   database.exec('PRAGMA foreign_keys = ON')
-  database.exec(SCHEMA_SQL)
   return database
 }
 
 export function getDb(): DatabaseSync {
   if (!globalThis.__niacareDb) globalThis.__niacareDb = openDb()
+  if (!globalThis.__niacareSchemaReady) {
+    globalThis.__niacareDb.exec(SCHEMA_SQL)
+    ensureSchemaUpgrades(globalThis.__niacareDb)
+    globalThis.__niacareSchemaReady = true
+  }
   return globalThis.__niacareDb
 }
 
