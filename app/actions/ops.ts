@@ -538,7 +538,7 @@ export async function reportIncident(formData: FormData) {
   run('INSERT INTO incident_events (id, incident_id, kind, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)', newId('ie'), id, 'Reported', 'Incident reported through NiaCare', user.id, now)
   logActivity(user.practiceId, user, `Reported safety incident ${reference}`, 'safety_incident', id, `${severity} — ${category}`)
   runEngine(user.practiceId, new Date(), { force: true })
-  redirect(`/incidents/${id}?done=${encodeURIComponent('Incident reported. Serious incidents notify the Owner and Practice Manager straight away.')}`)
+  redirect(`/incidents/${id}?done=${encodeURIComponent('Incident reported. Serious incidents notify the Owner and Facility Manager straight away.')}`)
 }
 
 export async function updateIncident(formData: FormData) {

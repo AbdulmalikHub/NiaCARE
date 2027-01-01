@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { branchOptions, can, getSessionUser } from '@/lib/auth'
+import { can, getScope, getSessionUser } from '@/lib/auth'
 import { buildReport, isReportKey, reportToCsv, type ReportKey } from '@/lib/reports'
 import { parsePeriod } from '@/lib/period'
+import { facilityName } from '@/lib/facilities'
 
 export async function GET(request: NextRequest) {
   const user = await getSessionUser()
@@ -13,11 +14,9 @@ export async function GET(request: NextRequest) {
   const key: ReportKey = isReportKey(requested) ? requested : 'treatment'
   const period = parsePeriod({ period: sp.get('period') ?? undefined, from: sp.get('from') ?? undefined, to: sp.get('to') ?? undefined })
 
-  const branches = branchOptions(user)
-  const branchParam = sp.get('branch') ?? undefined
-  const allowedIds = new Set(branches.map((b) => b.id))
-  const branchIds = branchParam && allowedIds.has(branchParam) ? [branchParam] : branches.map((b) => b.id)
-  const branchLabel = branchParam && allowedIds.has(branchParam) ? branches.find((b) => b.id === branchParam)?.name ?? 'Selected branch' : 'All branches'
+  const scope = await getScope(user)
+  const branchIds = scope.branchIds
+  const branchLabel = scope.branchId ? facilityName(user.practiceId, scope.branchId) ?? 'Selected facility' : 'All facilities'
 
   const report = buildReport({ key, practiceId: user.practiceId, branchIds, branchLabel, period, generatedBy: user.fullName })
   const csv = reportToCsv(report)

@@ -70,7 +70,7 @@ export default async function ActionDetailPage({ params, searchParams }: { param
               {action.source}{sourceHref ? <> · <Link href={sourceHref} className="font-semibold text-primary hover:underline">Open source record</Link></> : null}
             </DetailRow>
             <DetailRow label="Intelligence card">{action.module ? <Link href={`/intelligence/${action.module}`} className="font-semibold text-primary hover:underline">{moduleLabel(action.module)}</Link> : '—'}</DetailRow>
-            <DetailRow label="Branch">{action.branch_name ?? 'Practice-wide (all branches)'}</DetailRow>
+            <DetailRow label="Branch">{action.branch_name ?? 'All facilities (group-wide)'}</DetailRow>
             <DetailRow label="Priority"><Badge tone={action.priority === 'Critical' ? 'critical' : action.priority === 'High' ? 'warning' : action.priority === 'Low' ? 'neutral' : 'info'}>{action.priority}</Badge></DetailRow>
             <DetailRow label="Responsible person">{action.responsible_name ?? 'Unassigned'}{isResponsible ? ' (you)' : ''}</DetailRow>
             <DetailRow label="Created">{fmtDateTime(action.created_date)} · {action.creator_name ?? 'System'}</DetailRow>
@@ -159,7 +159,7 @@ export default async function ActionDetailPage({ params, searchParams }: { param
               </form>
             ) : null}
 
-            {!manage && !isResponsible ? <p className="text-sm text-muted-foreground">You can view this action. Only the responsible person, Practice Manager or Owner can progress it.</p> : null}
+            {!manage && !isResponsible ? <p className="text-sm text-muted-foreground">You can view this action. Only the responsible person, Facility Manager or Owner can progress it.</p> : null}
           </div>
         </Card>
       </div>

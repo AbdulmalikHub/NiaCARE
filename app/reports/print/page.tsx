@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { requirePermission, resolveScope, branchOptions } from '@/lib/auth'
+import { getScope, requirePermission } from '@/lib/auth'
+import { facilityName } from '@/lib/facilities'
 import { buildReport, isReportKey, type ReportKey } from '@/lib/reports'
 import { one, periodFrom, type SP } from '@/lib/params'
 import { PrintButton } from '@/components/print-button'
@@ -11,11 +12,10 @@ export default async function ReportPrintPage({ searchParams }: { searchParams: 
   const user = await requirePermission('reports.view')
   const sp = await searchParams
   const period = periodFrom(sp)
-  const scope = resolveScope(user, one(sp, 'branch'))
-  const branches = branchOptions(user)
+  const scope = await getScope(user)
   const requested = one(sp, 'report')
   const key: ReportKey = isReportKey(requested) ? requested : 'treatment'
-  const branchLabel = scope.branchId ? branches.find((b) => b.id === scope.branchId)?.name ?? 'Selected branch' : 'All branches'
+  const branchLabel = scope.branchId ? facilityName(user.practiceId, scope.branchId) ?? 'Selected facility' : 'All facilities'
   const report = buildReport({ key, practiceId: user.practiceId, branchIds: scope.branchIds, branchLabel, period, generatedBy: user.fullName })
 
   return (
@@ -37,7 +37,7 @@ export default async function ReportPrintPage({ searchParams }: { searchParams: 
       <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm sm:grid-cols-4">
         <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Period</dt><dd className="font-semibold">{report.periodLabel}</dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Compared with</dt><dd>{report.previousLabel}</dd></div>
-        <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Branch</dt><dd>{report.branchLabel}</dd></div>
+        <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Facility</dt><dd>{report.branchLabel}</dd></div>
         <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Generated</dt><dd>{fmtDateTime(new Date().toISOString())}</dd></div>
       </dl>
 

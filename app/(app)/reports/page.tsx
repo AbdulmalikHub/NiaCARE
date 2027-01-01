@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { branchOptions, requirePermission, resolveScope } from '@/lib/auth'
+import { getScope, requirePermission } from '@/lib/auth'
+import { facilityName } from '@/lib/facilities'
 import { buildReport, isReportKey, REPORTS, type ReportKey } from '@/lib/reports'
 import { addQuery, one, periodFrom, type SP } from '@/lib/params'
-import { FilterBar } from '@/components/filter-bar'
 import { TrendChart } from '@/components/charts'
 import { Badge, Card, PageHeader, SectionTitle, TableShell, btn, statusBadgeTone } from '@/components/ui'
 
@@ -10,14 +10,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const user = await requirePermission('reports.view')
   const sp = await searchParams
   const period = periodFrom(sp)
-  const scope = resolveScope(user, one(sp, 'branch'))
-  const branches = branchOptions(user)
+  const scope = await getScope(user)
   const requested = one(sp, 'report')
   const key: ReportKey = isReportKey(requested) ? requested : 'treatment'
-  const branchLabel = scope.branchId ? branches.find((b) => b.id === scope.branchId)?.name ?? 'Selected branch' : 'All branches'
+  const branchLabel = scope.branchId ? facilityName(user.practiceId, scope.branchId) ?? 'Selected facility' : 'All facilities'
   const report = buildReport({ key, practiceId: user.practiceId, branchIds: scope.branchIds, branchLabel, period, generatedBy: user.fullName })
 
-  const exportQuery = new URLSearchParams({ report: key, ...(scope.branchId ? { branch: scope.branchId } : {}), ...(period.custom ? { from: period.start, to: period.end } : { period: period.type }) })
+  const exportQuery = new URLSearchParams({ report: key, ...(period.custom ? { from: period.start, to: period.end } : { period: period.type }) })
 
   const groups = Array.from(new Set(REPORTS.map((r) => r.group)))
 
@@ -35,9 +34,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <div className="mb-6">
-        <FilterBar branches={branches} branchId={scope.branchId} period={period} path="/reports" hidden={{ report: key }} />
-      </div>
+      <p className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+        <span className="rounded-full bg-surface px-2.5 py-1 text-foreground">{period.label}</span>
+        <span className="rounded-full bg-surface px-2.5 py-1 text-foreground">{branchLabel}</span>
+        <span>The period and facility are set once on the Facility Owner&apos;s dashboard.</span>
+      </p>
 
       <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
         <nav aria-label="Report types" className="flex h-max flex-col gap-4">

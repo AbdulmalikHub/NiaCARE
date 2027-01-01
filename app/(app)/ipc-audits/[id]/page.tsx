@@ -39,7 +39,7 @@ export default async function IpcAuditDetailPage({ params, searchParams }: { par
           <>
             <Badge tone={statusBadgeTone(audit.status)} className="!px-3 !py-1 !text-sm">{audit.status}</Badge>
             <Link href="/ipc-audits" className={btn.secondary}>All IPC audits</Link>
-            {linkedAudit ? <Link href={addQuery(`/audits/${linkedAudit.id}`, sp, { m: 'safety' })} className={btn.secondary}>Quarterly practice audit</Link> : null}
+            {linkedAudit ? <Link href={addQuery(`/audits/${linkedAudit.id}`, sp, { m: 'safety' })} className={btn.secondary}>Quarterly facility audit</Link> : null}
           </>
         }
       />

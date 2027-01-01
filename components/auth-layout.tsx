@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 const signals = [
   { title: 'Five intelligence cards', text: 'Treatment performance, follow-up & appointments, recall, patient experience, and safety & IPC — computed from live records.' },
   { title: 'Workflows that chase themselves', text: 'Follow-ups, reminders and escalation rules route each task and alert to the role responsible for it.' },
-  { title: 'Quarterly practice audits', text: 'Sample real records against configurable criteria, record findings and raise corrective actions.' },
+  { title: 'Quarterly facility audits', text: 'Sample real records against configurable criteria, record findings and raise corrective actions.' },
   { title: 'Management action centre', text: 'Assign an owner, track progress, verify improvement and escalate persistent problems.' },
 ]
 
@@ -23,7 +23,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="max-w-lg">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-lime">See · understand · act</p>
-          <h1 className="text-[2.5rem] font-extrabold leading-[1.08] tracking-tight text-balance">Turn practice records into decisions you can act on.</h1>
+          <h1 className="text-[2.5rem] font-extrabold leading-[1.08] tracking-tight text-balance">Turn facility records into decisions you can act on.</h1>
           <ul className="mt-9 flex flex-col gap-4">
             {signals.map((signal) => (
               <li key={signal.title} className="flex gap-3.5">

@@ -10,10 +10,10 @@ import { DEFAULT_AUDIT_CRITERIA, DEFAULT_IPC_ITEMS, DEFAULT_KPI_TARGETS, DEFAULT
 import { hashPassword } from './auth'
 import { runEngine } from './engine'
 import { seedPlatformLayer } from './platform-seed'
-import { applyLatePermissionDefaults, backfillPatientDemographics, generateDemographics, seedDemoSpecialisedCases } from './patient-seed'
+import { applyFinancePermission, applyLatePermissionDefaults, backfillPatientDemographics, generateDemographics, seedDemoSpecialisedCases } from './patient-seed'
 
 export const DEMO_PASSWORD = 'NiaCare#2026'
-export const DEMO_PRACTICE_CODE = 'NCG-DEMO'
+export const DEMO_PRACTICE_CODE = 'NIA-DEMO'
 
 function mulberry32(seed: number) {
   let a = seed
@@ -79,28 +79,28 @@ export function seedDemo() {
   tx(() => {
     const practiceId = newId('prc')
     insert('practices', {
-      id: practiceId, name: 'NiaCare Dental Group', code: DEMO_PRACTICE_CODE, email: 'hello@niacare.demo', phone: '+234 800 600 0000',
-      address: '12 Ademola Street, Victoria Island, Lagos', is_demo: 1, created_at: stamp(400),
+      id: practiceId, name: 'Nia Dental Group', code: DEMO_PRACTICE_CODE, email: 'hello@niadental.co.ke', phone: '+254 720 600 000',
+      address: 'Kimathi Street, Nairobi CBD', county: 'Nairobi', is_demo: 1, created_at: stamp(400),
     })
 
     const central = newId('br')
     const west = newId('br')
-    insert('branches', { id: central, practice_id: practiceId, name: 'Central Clinic', code: 'BR-CEN', address: '12 Ademola Street, Victoria Island', phone: '+234 800 600 0001', is_active: 1, created_at: stamp(400) })
-    insert('branches', { id: west, practice_id: practiceId, name: 'Westside Branch', code: 'BR-WST', address: '8 Riverside Drive, Lekki', phone: '+234 800 600 0002', is_active: 1, created_at: stamp(400) })
+    insert('branches', { id: central, practice_id: practiceId, name: 'Nia Dental — Nairobi CBD', code: 'NIA-CBD', address: 'Kimathi Street, Nairobi CBD', phone: '+254 720 600 001', is_active: 1, created_at: stamp(400) })
+    insert('branches', { id: west, practice_id: practiceId, name: 'Nia Dental — Westlands', code: 'NIA-WST', address: 'Waiyaki Way, Westlands', phone: '+254 720 600 002', is_active: 1, created_at: stamp(400) })
     const branchIds = [central, west]
     const branchFor = (i: number) => branchIds[i % 2]
 
     const passwordHash = hashPassword(DEMO_PASSWORD)
     const usersSpec: { key: string; email: string; name: string; role: Role; title: string; branches: string[] }[] = [
-      { key: 'owner', email: 'owner@niacare.demo', name: 'Amina Okafor', role: 'owner', title: 'Facility Owner', branches: branchIds },
-      { key: 'manager', email: 'manager@niacare.demo', name: 'Daniel Mensah', role: 'manager', title: 'Practice Manager', branches: branchIds },
-      { key: 'dentist', email: 'dentist@niacare.demo', name: 'Dr. Tobi Adeyemi', role: 'dentist', title: 'Lead Dentist', branches: [central, west] },
-      { key: 'dentist2', email: 'ifeoma@niacare.demo', name: 'Dr. Ifeoma Balogun', role: 'dentist', title: 'Dentist', branches: [west] },
-      { key: 'coordinator', email: 'coordinator@niacare.demo', name: 'Grace Nwosu', role: 'coordinator', title: 'Care Coordinator', branches: [central, west] },
-      { key: 'coordinator2', email: 'halima@niacare.demo', name: 'Halima Sani', role: 'coordinator', title: 'Care Coordinator', branches: [west] },
-      { key: 'frontoffice', email: 'frontoffice@niacare.demo', name: 'Musa Bello', role: 'front_office', title: 'Front Office Lead', branches: [central, west] },
-      { key: 'frontoffice2', email: 'chioma@niacare.demo', name: 'Chioma Obi', role: 'front_office', title: 'Receptionist', branches: [west] },
-      { key: 'ipc', email: 'ipc@niacare.demo', name: 'Ada Eze', role: 'ipc', title: 'IPC & Safety Officer', branches: [central, west] },
+      { key: 'owner', email: 'owner@niadental.co.ke', name: 'Wanjiru Kamau', role: 'owner', title: 'Facility Owner', branches: branchIds },
+      { key: 'manager', email: 'manager@niadental.co.ke', name: 'Brian Otieno', role: 'manager', title: 'Facility Manager', branches: branchIds },
+      { key: 'dentist', email: 'dentist@niadental.co.ke', name: 'Dr. Peter Kamau', role: 'dentist', title: 'Lead Dentist', branches: [central, west] },
+      { key: 'dentist2', email: 'aisha@niadental.co.ke', name: 'Dr. Aisha Mohamed', role: 'dentist', title: 'Dentist', branches: [west] },
+      { key: 'coordinator', email: 'coordinator@niadental.co.ke', name: 'Mercy Wambui', role: 'coordinator', title: 'Care Coordinator', branches: [central, west] },
+      { key: 'coordinator2', email: 'faith@niadental.co.ke', name: 'Faith Njeri', role: 'coordinator', title: 'Care Coordinator', branches: [west] },
+      { key: 'frontoffice', email: 'frontoffice@niadental.co.ke', name: 'Kevin Mwangi', role: 'front_office', title: 'Front Office Lead', branches: [central, west] },
+      { key: 'frontoffice2', email: 'cynthia@niadental.co.ke', name: 'Cynthia Achieng', role: 'front_office', title: 'Receptionist', branches: [west] },
+      { key: 'ipc', email: 'ipc@niadental.co.ke', name: 'Joseph Kiptoo', role: 'ipc', title: 'IPC & Safety Officer', branches: [central, west] },
     ]
     const uid: Record<string, string> = {}
     for (const spec of usersSpec) {
@@ -535,7 +535,7 @@ export function seedDemo() {
         created_by: uid.frontoffice, created_at: stamp(c.daysAgo, 10), updated_at: stamp(Math.max(0, c.daysAgo - 1), 12),
       })
       insert('complaint_events', { id: newId('ce'), complaint_id: id, kind: 'Received', note: 'Complaint logged at reception', created_by: uid.frontoffice, created_at: stamp(c.daysAgo, 10) })
-      if (c.owner) insert('complaint_events', { id: newId('ce'), complaint_id: id, kind: 'Assigned', note: 'Assigned to Practice Manager for review', created_by: uid.manager, created_at: stamp(Math.max(0, c.daysAgo - 1), 9) })
+      if (c.owner) insert('complaint_events', { id: newId('ce'), complaint_id: id, kind: 'Assigned', note: 'Assigned to Facility Manager for review', created_by: uid.manager, created_at: stamp(Math.max(0, c.daysAgo - 1), 9) })
       if (c.resolution) insert('complaint_events', { id: newId('ce'), complaint_id: id, kind: 'Resolution', note: c.resolution, created_by: uid.manager, created_at: stamp(c.resolvedDaysAgo ?? Math.max(0, c.daysAgo - 2), 14) })
     }
 
@@ -570,7 +570,7 @@ export function seedDemo() {
       if (inc.closedDaysAgo !== undefined) insert('incident_events', { id: newId('ie'), incident_id: id, kind: 'Closed', note: 'Investigation completed and corrective learning recorded', created_by: uid.ipc, created_at: stamp(inc.closedDaysAgo, 12) })
     })
 
-    // ---------- previous quarters: completed IPC audits and practice audits ----------
+    // ---------- previous quarters: completed IPC audits and facility audits ----------
     const nowYear = now.getUTCFullYear()
     const nowQuarter = quarterOf(now)
     const prevQuarterInfo = (back: number) => {
@@ -706,16 +706,16 @@ export function seedDemo() {
       expected: 'Deferred cases re-engaged and outcomes recorded',
     })
     action({
-      title: 'Introduce daily huddle for overdue follow-ups', description: 'Follow-up tasks were slipping past due dates. Coordinator to review the overdue list each morning with the Practice Manager.',
+      title: 'Introduce daily huddle for overdue follow-ups', description: 'Follow-up tasks were slipping past due dates. Coordinator to review the overdue list each morning with the Facility Manager.',
       source: 'Intelligence insight', module: 'appointments', priority: 'Medium', createdDaysAgo: 75, dueInDays: -40, status: 'Closed', responsible: uid.coordinator,
       expected: 'Fewer follow-ups past due date', verified: true, completedDaysAgo: 48, closedDaysAgo: 41, notes: 'Huddle running daily since implementation.',
     })
 
     // ---------- activity log seeds ----------
     const activitySeed: [number, string, string, string, string][] = [
-      [30, 'Quarterly audit completed for previous quarter', 'audit', 'audits', 'Practice Manager'],
-      [26, 'Management action created from intelligence insight', 'action', 'management_actions', 'Practice Manager'],
-      [20, 'Complaint assigned to Practice Manager', 'complaint', 'complaints', 'Practice Manager'],
+      [30, 'Quarterly audit completed for previous quarter', 'audit', 'audits', 'Facility Manager'],
+      [26, 'Management action created from intelligence insight', 'action', 'management_actions', 'Facility Manager'],
+      [20, 'Complaint assigned to Facility Manager', 'complaint', 'complaints', 'Facility Manager'],
       [18, 'IPC corrective action created', 'action', 'management_actions', 'IPC / Safety Officer'],
       [5, 'Serious safety incident reported', 'incident', 'safety_incidents', 'IPC / Safety Officer'],
       [4, 'Management action created from safety incident', 'action', 'management_actions', 'IPC / Safety Officer'],
@@ -746,6 +746,7 @@ export function ensureApp() {
   seedPlatformLayer()
   // Idempotent, each guarded by its own app_meta flag so it runs once per database.
   applyLatePermissionDefaults()
+  applyFinancePermission()
   backfillPatientDemographics()
   seedDemoSpecialisedCases()
 }

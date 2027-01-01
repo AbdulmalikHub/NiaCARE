@@ -1,25 +1,35 @@
 import Link from 'next/link'
-import { branchOptions, greeting, resolveScope, requirePermission } from '@/lib/auth'
-import { computeAllModules, computeModule, computePracticeHealth, getModuleCtx, type Insight, type ModuleResult } from '@/lib/intelligence'
-import { MODULES, moduleLabel, type ModuleKey } from '@/lib/constants'
+import { can, getScope, greeting, requirePermission } from '@/lib/auth'
+import { buildDecisionBrief } from '@/lib/decisions'
+import { computePracticeHealth, type ModuleResult } from '@/lib/intelligence'
+import { MODULES, type ModuleKey } from '@/lib/constants'
 import { all, get } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
-import { addQuery, one, periodFrom, type SP } from '@/lib/params'
-import { FilterBar } from '@/components/filter-bar'
-import { Badge, Card, Dot, InsightList, PageHeader, SectionTitle, StatusPill, TrendBars, btn, healthTone } from '@/components/ui'
+import { facilityName, listFacilities } from '@/lib/facilities'
+import { addQuery, periodFrom, type SP } from '@/lib/params'
+import { FilterBar, periodQuery } from '@/components/filter-bar'
+import { DecisionBanner, DecisionList } from '@/components/decisions'
+import { Badge, Card, Dot, PageHeader, SectionTitle, StatusPill, TrendBars, btn, healthTone } from '@/components/ui'
 
-const severityRank: Record<Insight['severity'], number> = { critical: 0, warning: 1, info: 2 }
+function KpiCompare({ mod }: { mod: ModuleResult }) {
+  return (
+    <td className="tnum">
+      {mod.headline.display} <span className="text-xs text-muted-foreground">/ {mod.headline.targetDisplay ?? '—'}</span>
+    </td>
+  )
+}
 
 export default async function OwnerDashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('intelligence.view')
   const sp = await searchParams
   const period = periodFrom(sp)
-  const scope = resolveScope(user, one(sp, 'branch'))
-
-  const modules = computeAllModules({ practiceId: user.practiceId, branchIds: scope.branchIds }, period, { trendCount: 6 })
-  const health = computePracticeHealth(modules)
-  const insights = MODULES.flatMap((m) => modules[m.key].insights).sort((a, b) => severityRank[a.severity] - severityRank[b.severity])
-  const branches = branchOptions(user)
+  const scope = await getScope(user)
+  const brief = buildDecisionBrief({ practiceId: user.practiceId, branchIds: scope.branchIds }, period)
+  const { modules, health, decisions } = brief
+  const facilities = listFacilities(user.practiceId).filter((f) => f.isActive && scope.allowed.includes(f.id))
+  const facilityLabel = scope.branchId
+    ? facilityName(user.practiceId, scope.branchId) ?? 'Selected facility'
+    : scope.allowed.length > 1 ? 'All facilities' : facilities[0]?.name ?? user.practiceName
 
   const actionCounts = get<{ open: number; overdue: number; verification: number }>(
     `SELECT
@@ -29,19 +39,17 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
      FROM management_actions WHERE practice_id = ?`, user.practiceId,
   ) ?? { open: 0, overdue: 0, verification: 0 }
   const attentionActions = all<{ id: string; title: string; status: string; due_date: string | null; priority: string; kind: string }>(
-    `SELECT id, title, status, due_date, priority, kind FROM management_actions WHERE practice_id = ? AND status IN ('Overdue','Pending verification','Open') ORDER BY CASE status WHEN 'Overdue' THEN 0 WHEN 'Pending verification' THEN 1 ELSE 2 END, due_date LIMIT 5`, user.practiceId,
+    `SELECT id, title, status, due_date, priority, kind FROM management_actions WHERE practice_id = ? AND status IN ('Overdue','Pending verification','Open')
+     ORDER BY CASE status WHEN 'Overdue' THEN 0 WHEN 'Pending verification' THEN 1 ELSE 2 END, due_date LIMIT 5`, user.practiceId,
   )
 
-  // branch comparison
-  const ctx = getModuleCtx(user.practiceId)
-  const branchRows = scope.allowed.length > 1 && !scope.branchId
-    ? branches.map((b) => {
+  const canCompare = !scope.branchId && facilities.length > 1
+  const facilityRows = canCompare
+    ? facilities.map((facility) => {
         const mods = {} as Record<ModuleKey, ModuleResult>
-        for (const m of MODULES) {
-          const res = computeModule({ practiceId: user.practiceId, branchIds: [b.id] }, period, m.key, ctx, { light: true })
-          mods[m.key] = { ...res, trend: [], insights: [] }
-        }
-        return { branch: b, mods, health: computePracticeHealth(mods) }
+        const scoped = buildDecisionBrief({ practiceId: user.practiceId, branchIds: [facility.id] }, period)
+        for (const m of MODULES) mods[m.key] = { ...scoped.modules[m.key], trend: [], insights: [] }
+        return { facility, mods, health: computePracticeHealth(mods) }
       })
     : []
 
@@ -51,29 +59,50 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
     <div>
       <PageHeader
         eyebrow={`${greeting()}, ${firstName}`}
-        title="Practice Intelligence Dashboard"
-        description={`${user.practiceName} · ${period.label}${scope.branchId ? '' : ' · all branches'}. Five intelligence cards computed from the practice's live operational records.`}
-        actions={<Link href={addQuery('/reports', sp)} className={btn.secondary}>Open reports</Link>}
+        title="Facility Decision Dashboard"
+        description={`${user.practiceName} · ${facilityLabel} · ${period.label}. Nia reads the live records ${scope.all ? 'across your facilities' : 'for this facility'} and tells you what to decide next.`}
+        actions={<Link href={addQuery('/reports', sp)} className={`${btn.secondary} whitespace-nowrap`}>Open reports</Link>}
       />
 
-      <div className="mb-6">
-        <FilterBar branches={branches} branchId={scope.branchId} period={period} path="/owner" />
+      <div className="mb-6 flex flex-col gap-2">
+        <FilterBar period={period} path="/owner" />
+        <p className="text-xs font-medium text-muted-foreground">
+          Period, From and To apply to every page until you reset them. The facility is chosen once in the sidebar, under <span className="font-semibold text-foreground">Facility</span>.
+        </p>
       </div>
+
+      <div className="mb-6">
+        <DecisionBanner brief={brief} />
+      </div>
+
+      <section aria-labelledby="decisions-heading" className="mb-8">
+        <SectionTitle
+          title="Decisions Nia needs from you"
+          description="Each decision shows the evidence, what Nia recommends and the impact of acting. Turn a decision into a management action with one click."
+          action={<Link href={addQuery('/decisions', sp)} className={btn.secondary}>All decisions</Link>}
+        />
+        <h2 id="decisions-heading" className="sr-only">Decisions</h2>
+        <div className="mt-4">
+          {decisions.length === 0 ? (
+            <Card className="p-5 text-sm text-muted-foreground">No decisions are needed for {period.label}. Every intelligence card is on target.</Card>
+          ) : (
+            <DecisionList decisions={decisions} limit={4} canCreateAction={can(user, 'actions.manage')} />
+          )}
+        </div>
+      </section>
 
       <section className={`mb-6 rounded-2xl p-6 ring-1 ring-inset ${health.status === 'critical' ? 'bg-danger-bg ring-danger/20' : health.status === 'attention' ? 'bg-warning-bg ring-warning/20' : 'bg-success-bg ring-success/20'}`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Overall practice health</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Facility health · {facilityLabel}</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className="inline-flex size-4 rounded-full bg-current" aria-hidden="true" />
               <h2 className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">{health.label}</h2>
               <StatusPill status={health.status} label={health.status === 'healthy' ? 'Healthy' : health.status === 'attention' ? 'Needs attention' : 'Action required'} />
             </div>
             <p className="mt-2 max-w-3xl text-sm font-medium leading-relaxed text-foreground/80">{health.reason}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Weighted by severity: a serious patient safety incident outweighs a routine KPI that is slightly off target.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            <a href="#attention" className={btn.primary}>View areas requiring attention</a>
+            <a href="#attention" className={btn.primary}>Areas requiring attention</a>
             <Link href={addQuery('/actions', sp)} className={btn.secondary}>Management actions</Link>
           </div>
         </div>
@@ -82,7 +111,7 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
             { label: 'Open actions', value: actionCounts.open },
             { label: 'Overdue actions', value: actionCounts.overdue ?? 0 },
             { label: 'Awaiting verification', value: actionCounts.verification ?? 0 },
-            { label: 'Open insights', value: insights.length },
+            { label: 'Decisions open', value: brief.counts.act + brief.counts.decide },
           ].map((item) => (
             <div key={item.label}>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</p>
@@ -93,7 +122,7 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
       </section>
 
       <section aria-labelledby="cards-heading" className="mb-8">
-        <SectionTitle title="Five intelligence cards" description="Each card is the entry point to its detailed intelligence page. Select a card to see trends, exceptions, insights, audit findings and underlying records." />
+        <SectionTitle title="The five intelligence cards" description="Each card is the evidence behind the decisions. Select a card to see trends, exceptions, audit findings and the underlying records." />
         <h2 id="cards-heading" className="sr-only">Intelligence cards</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {MODULES.map((meta) => {
@@ -134,17 +163,59 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
           })}
           <div className="card flex flex-col justify-between bg-primary p-5 text-white">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-lime">Management action</p>
-              <h3 className="mt-0.5 text-base font-bold">Turn an insight into action</h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/70">Assign a responsible person, set a due date and expected improvement, then track and verify the result.</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-lime">Revenue &amp; collections</p>
+              <h3 className="mt-0.5 text-base font-bold">Money in, in KES</h3>
+              <p className="mt-2 text-sm leading-relaxed text-white/70">
+                {brief.finance.collectedPeriod > 0 || brief.finance.acceptedValue > 0
+                  ? `${Math.round(brief.finance.collectionRate * 100)}% of accepted treatment value collected.`
+                  : 'Record patient payments to see collections against accepted treatment.'}
+              </p>
+              <p className="mt-3 text-2xl font-extrabold tracking-tight text-lime tnum">KES {Math.round(brief.finance.outstanding).toLocaleString('en-KE')}</p>
+              <p className="text-xs text-white/60">outstanding on accepted plans</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href={addQuery('/actions/new', sp)} className={btn.lime}>Create management action</Link>
-              <Link href={addQuery('/audits', sp)} className="inline-flex items-center justify-center rounded-lg border border-white/25 px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/10">Quarterly audit</Link>
+              <Link href={addQuery('/finance', sp)} className={btn.lime}>Revenue &amp; payments</Link>
+              <Link href={addQuery('/actions/new', sp)} className="inline-flex items-center justify-center rounded-lg border border-white/25 px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/10">Create action</Link>
             </div>
           </div>
         </div>
       </section>
+
+      {facilityRows.length > 0 ? (
+        <section className="mb-8">
+          <Card className="p-5">
+            <SectionTitle title="Facility comparison" description="The same intelligence cards, compared across the facilities in your account for the selected period." />
+            <div className="mt-4 overflow-x-auto">
+              <table className="tbl min-w-[760px]">
+                <thead>
+                  <tr>
+                    <th>Facility</th><th>Health</th><th>Acceptance</th><th>No-show rate</th><th>Recall completion</th><th>Positive feedback</th><th>IPC compliance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {facilityRows.map((row) => (
+                    <tr key={row.facility.id}>
+                      <td>
+                        <span className="font-semibold text-foreground">{row.facility.name}</span>
+                        {row.facility.isMain ? <span className="ml-2 rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Main</span> : null}
+                      </td>
+                      <td><StatusPill status={row.health.status} /></td>
+                      <KpiCompare mod={row.mods.treatment} />
+                      <KpiCompare mod={row.mods.appointments} />
+                      <KpiCompare mod={row.mods.recall} />
+                      <KpiCompare mod={row.mods.experience} />
+                      <KpiCompare mod={row.mods.safety} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Select a facility in the sidebar to make every page show that facility only, or open <Link href={`/owner/facilities?${periodQuery(period)}`} className="font-semibold text-primary hover:underline">your facilities</Link> to add, rename or deactivate one.
+            </p>
+          </Card>
+        </section>
+      ) : null}
 
       <section id="attention" className="mb-8 scroll-mt-20">
         <Card className="p-5">
@@ -171,42 +242,6 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
         </Card>
       </section>
 
-      {branchRows.length > 0 ? (
-        <section className="mb-8">
-          <Card className="p-5">
-            <SectionTitle title="Branch performance" description="The same intelligence cards, compared across your branches for the selected period." />
-            <div className="mt-4 overflow-x-auto">
-              <table className="tbl min-w-[760px]">
-                <thead>
-                  <tr>
-                    <th>Branch</th><th>Health</th><th>Acceptance</th><th>No-show rate</th><th>Recall completion</th><th>Positive feedback</th><th>IPC compliance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {branchRows.map((row) => (
-                    <tr key={row.branch.id}>
-                      <td><Link href={`/owner?branch=${row.branch.id}&${periodQuerySafe(period)}`} className="font-semibold text-primary hover:underline">{row.branch.name}</Link></td>
-                      <td><StatusPill status={row.health.status} /></td>
-                      <td className="tnum">{row.mods.treatment.headline.display} <span className="text-xs text-muted-foreground">/ {row.mods.treatment.headline.targetDisplay ?? '—'}</span></td>
-                      <td className="tnum">{row.mods.appointments.headline.display} <span className="text-xs text-muted-foreground">/ {row.mods.appointments.headline.targetDisplay ?? '—'}</span></td>
-                      <td className="tnum">{row.mods.recall.headline.display} <span className="text-xs text-muted-foreground">/ {row.mods.recall.headline.targetDisplay ?? '—'}</span></td>
-                      <td className="tnum">{row.mods.experience.headline.display} <span className="text-xs text-muted-foreground">/ {row.mods.experience.headline.targetDisplay ?? '—'}</span></td>
-                      <td className="tnum">{row.mods.safety.headline.display} <span className="text-xs text-muted-foreground">/ {row.mods.safety.headline.targetDisplay ?? '—'}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </section>
-      ) : null}
-
-      <section className="mb-8">
-        <SectionTitle title="Management insights" description="Signals identified from this period's records. Insights are suggestions, not automatic decisions — assign a management action where it is warranted." className="mb-4" />
-        <InsightList insights={insights.slice(0, 10)} showModule moduleLabel={moduleLabel} />
-        {insights.length > 10 ? <p className="mt-3 text-xs text-muted-foreground">Showing 10 of {insights.length} insights. Open an intelligence card for the full list.</p> : null}
-      </section>
-
       <section>
         <Card className="p-5">
           <SectionTitle title="Management actions needing the Owner" description="Overdue actions and actions waiting for verification or approval." action={<Link href={addQuery('/actions', sp)} className={btn.secondary}>All actions</Link>} />
@@ -229,8 +264,4 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
       </section>
     </div>
   )
-}
-
-function periodQuerySafe(period: { custom: boolean; type: string; start: string; end: string }) {
-  return period.custom ? `from=${period.start}&to=${period.end}` : `period=${period.type}`
 }

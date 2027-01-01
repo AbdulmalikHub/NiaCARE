@@ -35,9 +35,9 @@ export function AddStaffDialog({ branches }: { branches: Branch[] }) {
             </select>
           </div>
           <fieldset>
-            <legend className="label">Branches</legend>
+            <legend className="label">Facilities</legend>
             {branches.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No active branches yet.</p>
+              <p className="text-xs text-muted-foreground">No active facilities yet.</p>
             ) : (
               <div className="flex flex-col gap-1.5">
                 {branches.map((b) => (
@@ -48,7 +48,7 @@ export function AddStaffDialog({ branches }: { branches: Branch[] }) {
                 ))}
               </div>
             )}
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Facility Owners see every branch. Other roles only see the branches ticked here.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Facility Owners see every facility. Other roles only see the facilities ticked here — and can change it later from Team & Roles.</p>
           </fieldset>
           <p className="rounded-lg bg-surface px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
             A one-time account creation link appears in the team table after the staff member is added. Copy it or send it by email. The staff member chooses their own password when they open it; the link is then marked used.

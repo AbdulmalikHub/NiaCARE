@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { branchOptions, can, requireAnyPermission } from '@/lib/auth'
-import { all, get } from '@/lib/db'
+import { can, getScope, requireAnyPermission } from '@/lib/auth'
+import { all, get, inClause } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
 import { ACTION_SOURCES, MODULES, moduleLabel } from '@/lib/constants'
 import { addQuery, one, type SP } from '@/lib/params'
@@ -23,16 +23,15 @@ export default async function ActionsPage({ searchParams }: { searchParams: Prom
   const kind = one(sp, 'kind') ?? ''
   const source = one(sp, 'source') ?? ''
   const moduleKey = one(sp, 'module') ?? ''
-  const branchParam = one(sp, 'branch') ?? ''
   const q = (one(sp, 'q') ?? '').trim()
   const manage = can(user, 'actions.manage')
   const safetyOnly = !manage && !can(user, 'actions.approve')
-  const branches = branchOptions(user)
+  const scope = await getScope(user)
 
   const where: string[] = ['m.practice_id = ?']
   const params: (string | number)[] = [user.practiceId]
   if (safetyOnly) where.push(`m.kind = 'corrective'`)
-  if (branchParam && branchParam !== 'all' && branches.some((b) => b.id === branchParam)) { where.push('m.branch_id = ?'); params.push(branchParam) }
+  if (scope.branchId) { where.push('m.branch_id = ?'); params.push(scope.branchId) } else { const sb = inClause('m.branch_id', scope.branchIds); where.push(`(m.branch_id IS NULL OR ${sb.sql})`); params.push(...sb.params) }
   if (kind) { where.push('m.kind = ?'); params.push(kind) }
   if (source) { where.push('m.source = ?'); params.push(source) }
   if (moduleKey) { where.push('m.module = ?'); params.push(moduleKey) }
@@ -115,15 +114,6 @@ export default async function ActionsPage({ searchParams }: { searchParams: Prom
               {MODULES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
             </select>
           </div>
-          {branches.length > 1 ? (
-            <div>
-              <label className="label" htmlFor="ac-branch">Branch</label>
-              <select id="ac-branch" name="branch" defaultValue={branchParam || 'all'} className="field !w-auto">
-                <option value="all">All branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-          ) : null}
           <div>
             <label className="label" htmlFor="ac-q">Search</label>
             <input id="ac-q" name="q" defaultValue={q} className="field !w-44" placeholder="Action title" />
@@ -146,7 +136,7 @@ export default async function ActionsPage({ searchParams }: { searchParams: Prom
                   <tr key={a.id}>
                     <td className="max-w-sm">
                       <Link href={`/actions/${a.id}`} className="font-semibold text-foreground hover:text-primary">{a.title}</Link>
-                      <p className="text-xs text-muted-foreground">Created {fmtDate(a.created_date)}{a.branch_name ? ` · ${a.branch_name}` : ' · Practice-wide'}</p>
+                      <p className="text-xs text-muted-foreground">Created {fmtDate(a.created_date)}{a.branch_name ? ` · ${a.branch_name}` : ' · Facility-wide'}</p>
                     </td>
                     <td><Badge tone={a.kind === 'corrective' ? 'warning' : 'primary'}>{a.kind === 'corrective' ? 'Corrective' : 'Management'}</Badge></td>
                     <td className="text-xs">{a.source}</td>

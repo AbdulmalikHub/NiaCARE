@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
+import { getScope, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { fmtDate, todayStr } from '@/lib/dates'
 import { addQuery, one, type SP } from '@/lib/params'
@@ -29,10 +29,8 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
   const assigneeFilter = one(sp, 'assignee') ?? ''
   const search = (one(sp, 'q') ?? '').trim().toUpperCase()
   const viewAll = can(user, 'followups.view_all')
-  const allowed = allowedBranchIds(user)
-  const branches = branchOptions(user).filter((b) => allowed.includes(b.id))
-  const branchParam = one(sp, 'branch')
-  const branchIds = branchParam && branchParam !== 'all' && allowed.includes(branchParam) ? [branchParam] : allowed
+  const scope = await getScope(user)
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
   const today = todayStr()
 
   const where: string[] = ['f.practice_id = ?']
@@ -111,13 +109,6 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
         <Tabs tabs={tabs} current={currentPath} />
         <form method="get" action="/follow-ups" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="view" value={view} />
-          <div>
-            <label className="label" htmlFor="fu-branch">Branch</label>
-            <select id="fu-branch" name="branch" defaultValue={branchParam ?? 'all'} className="field !w-auto">
-              <option value="all">All my branches</option>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </div>
           <div>
             <label className="label" htmlFor="fu-type">Type</label>
             <select id="fu-type" name="type" defaultValue={typeFilter} className="field !w-auto">

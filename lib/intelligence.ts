@@ -71,17 +71,17 @@ export type Scope = { practiceId: string; branchIds: string[] }
 type Ctx = { rules: Record<string, number>; targets: Record<string, KpiTarget>; today: string; minSample: number }
 
 const num = new Intl.NumberFormat('en-US')
-const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 })
-const nairaCompact = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', notation: 'compact', maximumFractionDigits: 1 })
+const naira = new Intl.NumberFormat('en-KE', { maximumFractionDigits: 0 })
+const nairaCompact = new Intl.NumberFormat('en-KE', { notation: 'compact', maximumFractionDigits: 1 })
 
 export function fmtCount(v: number | null | undefined) {
   return v == null ? '—' : num.format(v)
 }
 export function fmtValue(v: number | null | undefined) {
-  return v == null ? '—' : naira.format(v)
+  return v == null ? '—' : `KES ${naira.format(v)}`
 }
 export function fmtValueCompact(v: number | null | undefined) {
-  return v == null ? '—' : nairaCompact.format(v)
+  return v == null ? '—' : `KES ${nairaCompact.format(v)}`
 }
 export function fmtPct(v: number | null | undefined) {
   return v == null ? '—' : `${(Math.round(v * 10) / 10).toFixed(1)}%`
@@ -348,7 +348,7 @@ function appointmentsModule(scope: Scope, period: Period, ctx: Ctx, light: boole
   const exceptions: ExceptionItem[] = []
   if (overdueFollowUps > 0) exceptions.push({
     key: 'followups_overdue', count: overdueFollowUps, severity: overdueNoShow > 0 || escalatedFollowUps > 0 ? 'critical' : 'warning', label: 'Overdue follow-ups',
-    note: `${overdueFollowUps} follow-ups are past their due date${escalatedFollowUps > 0 ? `; ${escalatedFollowUps} escalated to the Practice Manager` : ''}${overdueNoShow > 0 ? `; ${overdueNoShow} no-show follow-ups are past the ${rules.noshow_escalate_days}-day escalation threshold` : ''}`,
+    note: `${overdueFollowUps} follow-ups are past their due date${escalatedFollowUps > 0 ? `; ${escalatedFollowUps} escalated to the Facility Manager` : ''}${overdueNoShow > 0 ? `; ${overdueNoShow} no-show follow-ups are past the ${rules.noshow_escalate_days}-day escalation threshold` : ''}`,
     href: '/follow-ups?view=overdue',
   })
   if (unconfirmedSoon > 0) exceptions.push({
@@ -797,8 +797,8 @@ function buildModuleInsights(scope: Scope, period: Period, result: ModuleResult,
       severity: f.escalated_followups > 0 || f.overdue_noshow > 0 ? 'critical' : 'warning',
       module,
       title: `${f.overdue_followups} patient follow-ups are overdue`,
-      body: `${f.overdue_followups} follow-up tasks are past their due date${f.escalated_followups > 0 ? ` and ${f.escalated_followups} have escalated to the Practice Manager` : ''}. ${f.open_followups} follow-ups are open in total.`,
-      evidence: f.overdue_noshow > 0 ? `${f.overdue_noshow} no-show follow-ups are past the ${ctx.rules.noshow_escalate_days}-day escalation threshold.` : 'Overdue follow-ups are visible to responsible coordinators and the Practice Manager.',
+      body: `${f.overdue_followups} follow-up tasks are past their due date${f.escalated_followups > 0 ? ` and ${f.escalated_followups} have escalated to the Facility Manager` : ''}. ${f.open_followups} follow-ups are open in total.`,
+      evidence: f.overdue_noshow > 0 ? `${f.overdue_noshow} no-show follow-ups are past the ${ctx.rules.noshow_escalate_days}-day escalation threshold.` : 'Overdue follow-ups are visible to responsible coordinators and the Facility Manager.',
       href: '/intelligence/appointments#exceptions',
     })
     if (f.unconfirmed_soon > 0) insights.push({
@@ -834,7 +834,7 @@ function buildModuleInsights(scope: Scope, period: Period, result: ModuleResult,
       module,
       title: `${f.overdue_open} complaints are past their resolution target`,
       body: `${f.overdue_open} open complaints have passed the ${ctx.rules.complaint_target_days}-day resolution target${f.escalated_open > 0 ? `; ${f.escalated_open} are escalated` : ''}. ${f.open_complaints} complaints remain open in total.`,
-      evidence: f.unassigned_open > 0 ? `${f.unassigned_open} complaints have no assigned owner.` : 'Complaints are owned by the Practice Manager.',
+      evidence: f.unassigned_open > 0 ? `${f.unassigned_open} complaints have no assigned owner.` : 'Complaints are owned by the Facility Manager.',
       href: '/experience?view=overdue',
     })
     if (f.recurring_themes > 0) insights.push({

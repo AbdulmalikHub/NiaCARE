@@ -9,7 +9,7 @@ import { Modal } from '@/components/modal'
 import { btn } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-export function RenewViaMpesa({ defaultPhone, amountLabel, kesLabel }: { defaultPhone: string; amountLabel: string; kesLabel: string }) {
+export function RenewViaMpesa({ defaultPhone, amountLabel }: { defaultPhone: string; amountLabel: string }) {
   const router = useRouter()
   const [phone, setPhone] = useState(defaultPhone)
   const [phase, setPhase] = useState<'idle' | 'sending' | 'done'>('idle')
@@ -49,7 +49,7 @@ export function RenewViaMpesa({ defaultPhone, amountLabel, kesLabel }: { default
       </div>
       <div className="mt-3">
         <label htmlFor="bill-amount" className="label">Amount</label>
-        <input id="bill-amount" className="field bg-surface text-muted-foreground" value={`${amountLabel} (≈ ${kesLabel})`} readOnly />
+        <input id="bill-amount" className="field bg-surface text-muted-foreground" value={amountLabel} readOnly />
       </div>
       {error ? <p role="alert" className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
       <button type="button" onClick={startPrompt} className={cn(btn.primary, 'mt-4 w-full')}>

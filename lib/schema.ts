@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS practices (
 
 CREATE TABLE IF NOT EXISTS subscriptions (
   practice_id TEXT PRIMARY KEY REFERENCES practices(id) ON DELETE CASCADE,
-  monthly_fee_usd REAL NOT NULL DEFAULT 200,
+  monthly_fee_kes REAL NOT NULL DEFAULT 25000,
   billing_cycle_start TEXT NOT NULL,
   next_due_date TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'active',
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 CREATE TABLE IF NOT EXISTS subscription_payments (
   id TEXT PRIMARY KEY,
   practice_id TEXT NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
-  amount_usd REAL NOT NULL,
+  amount_kes REAL NOT NULL,
   method TEXT NOT NULL,
   reference TEXT,
   paid_at TEXT NOT NULL,
@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS branches (
   code TEXT NOT NULL,
   address TEXT,
   phone TEXT,
+  county TEXT,
+  email TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   UNIQUE(practice_id, code)
@@ -626,6 +628,22 @@ CREATE TABLE IF NOT EXISTS management_insights (
   UNIQUE(practice_id, fingerprint)
 );
 
+CREATE TABLE IF NOT EXISTS patient_payments (
+  id TEXT PRIMARY KEY,
+  practice_id TEXT NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
+  branch_id TEXT NOT NULL REFERENCES branches(id),
+  patient_ref TEXT NOT NULL,
+  treatment_plan_id TEXT REFERENCES treatment_plans(id) ON DELETE SET NULL,
+  amount_kes REAL NOT NULL,
+  method TEXT NOT NULL,
+  reference TEXT,
+  received_date TEXT NOT NULL,
+  received_by TEXT REFERENCES users(id),
+  notes TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ppay_practice ON patient_payments(practice_id, branch_id, received_date);
+
 CREATE TABLE IF NOT EXISTS activity_logs (
   id TEXT PRIMARY KEY,
   practice_id TEXT NOT NULL,
@@ -673,4 +691,37 @@ export function ensureSchemaUpgrades(db: { exec(sql: string): void; prepare(sql:
   addColumn('patients', patientColumns, 'gender', 'gender TEXT')
   addColumn('patients', patientColumns, 'payment_type', 'payment_type TEXT')
   db.exec('CREATE INDEX IF NOT EXISTS idx_patients_name ON patients(practice_id, last_name, first_name)')
+
+  const branchColumns = columnsOf('branches')
+  addColumn('branches', branchColumns, 'county', 'county TEXT')
+  addColumn('branches', branchColumns, 'email', 'email TEXT')
+
+  // Nia bills in Kenyan Shillings: rename legacy USD columns once and convert their values.
+  const subColumns = columnsOf('subscriptions')
+  if (subColumns.has('monthly_fee_usd') && !subColumns.has('monthly_fee_kes')) {
+    db.exec('ALTER TABLE subscriptions RENAME COLUMN monthly_fee_usd TO monthly_fee_kes')
+    db.exec('UPDATE subscriptions SET monthly_fee_kes = 25000')
+  }
+  const payColumns = columnsOf('subscription_payments')
+  if (payColumns.has('amount_usd') && !payColumns.has('amount_kes')) {
+    db.exec('ALTER TABLE subscription_payments RENAME COLUMN amount_usd TO amount_kes')
+    db.exec('UPDATE subscription_payments SET amount_kes = 25000')
+  }
+  // One-time rename of the original demo account to the Kenyan demo facility names.
+  db.exec(`UPDATE practices SET code = 'NIA-DEMO', name = 'Nia Dental Group', email = 'hello@niadental.co.ke', phone = '+254 720 600 000',
+    address = 'Kimathi Street, Nairobi CBD', county = COALESCE(county, 'Nairobi') WHERE code = 'NCG-DEMO'`)
+  db.exec(`UPDATE branches SET name = 'Nia Dental — Nairobi CBD', code = 'NIA-CBD', address = 'Kimathi Street, Nairobi CBD', phone = '+254 720 600 001' WHERE code = 'BR-CEN'`)
+  db.exec(`UPDATE branches SET name = 'Nia Dental — Westlands', code = 'NIA-WST', address = 'Waiyaki Way, Westlands', phone = '+254 720 600 002' WHERE code = 'BR-WST'`)
+  db.exec(`UPDATE branches SET name = (SELECT p.name FROM practices p WHERE p.id = branches.practice_id) WHERE code = 'MAIN' AND name = 'Main Branch'`)
+  db.exec(`UPDATE patients SET payment_type = CASE payment_type
+    WHEN 'Insurance — NHIA' THEN 'SHA / NHIF'
+    WHEN 'Insurance — HMO' THEN 'Private insurance'
+    ELSE payment_type END`)
+
+  // Staff see the facilities they are assigned to. Give every active non-owner without an
+  // assignment the full facility list so no existing member loses access after the change.
+  db.exec(`INSERT OR IGNORE INTO user_branches (user_id, branch_id)
+    SELECT u.id, b.id FROM users u JOIN branches b ON b.practice_id = u.practice_id
+    WHERE u.role <> 'owner' AND u.is_active = 1
+      AND NOT EXISTS (SELECT 1 FROM user_branches ub WHERE ub.user_id = u.id)`)
 }

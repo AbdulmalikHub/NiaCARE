@@ -2,7 +2,7 @@ import { all, get, run, tx } from './db'
 import { addDays, diffDays, nowISO, todayStr } from './dates'
 import { newId } from './ids'
 
-export const SUBSCRIPTION_FEE_USD = 200
+export const SUBSCRIPTION_FEE_KES = 25000
 export const GRACE_PERIOD_DAYS = 3
 export const BILLING_CYCLE_DAYS = 30
 
@@ -19,7 +19,7 @@ export type SubscriptionStatus = 'active' | 'grace' | 'locked'
 
 type SubRow = {
   practice_id: string
-  monthly_fee_usd: number
+  monthly_fee_kes: number
   billing_cycle_start: string
   next_due_date: string
   status: SubscriptionStatus
@@ -30,7 +30,7 @@ type SubRow = {
 export type PaymentRow = {
   id: string
   practice_id: string
-  amount_usd: number
+  amount_kes: number
   method: string
   reference: string | null
   paid_at: string
@@ -42,7 +42,7 @@ export type PaymentRow = {
 
 export type SubscriptionView = {
   practiceId: string
-  monthlyFeeUsd: number
+  monthlyFeeKes: number
   cycleStart: string
   nextDueDate: string
   status: SubscriptionStatus
@@ -54,12 +54,8 @@ export type SubscriptionView = {
   payments: PaymentRow[]
 }
 
-export function fmtUsd(value: number) {
-  return `$${Math.round(value).toLocaleString('en-US')}`
-}
-
-export function fmtKesFromUsd(value: number, rate = 130) {
-  return `KES ${Math.round(value * rate).toLocaleString('en-US')}`
+export function fmtKes(value: number) {
+  return `KES ${Math.round(value).toLocaleString('en-KE')}`
 }
 
 export function subscriptionLabel(status: SubscriptionStatus) {
@@ -77,7 +73,7 @@ export function computeSubscriptionState(nextDueDate: string, today = todayStr()
 
 /** Reads a facility's subscription and keeps its stored status in step with the calendar. */
 export function getSubscription(practiceId: string): SubscriptionView | null {
-  const row = get<SubRow>('SELECT practice_id, monthly_fee_usd, billing_cycle_start, next_due_date, status, grace_started_at, mpesa_number FROM subscriptions WHERE practice_id = ?', practiceId)
+  const row = get<SubRow>('SELECT practice_id, monthly_fee_kes, billing_cycle_start, next_due_date, status, grace_started_at, mpesa_number FROM subscriptions WHERE practice_id = ?', practiceId)
   if (!row) return null
   const state = computeSubscriptionState(row.next_due_date)
   if (state.status !== row.status) {
@@ -87,12 +83,12 @@ export function getSubscription(practiceId: string): SubscriptionView | null {
     row.grace_started_at = graceStartedAt
   }
   const payments = all<PaymentRow>(
-    'SELECT id, practice_id, amount_usd, method, reference, paid_at, cycle_start, cycle_end, confirmed_by, confirmed_by_name FROM subscription_payments WHERE practice_id = ? ORDER BY paid_at DESC, created_at DESC',
+    'SELECT id, practice_id, amount_kes, method, reference, paid_at, cycle_start, cycle_end, confirmed_by, confirmed_by_name FROM subscription_payments WHERE practice_id = ? ORDER BY paid_at DESC, created_at DESC',
     practiceId,
   )
   return {
     practiceId,
-    monthlyFeeUsd: row.monthly_fee_usd,
+    monthlyFeeKes: row.monthly_fee_kes,
     cycleStart: row.billing_cycle_start,
     nextDueDate: row.next_due_date,
     graceStartedAt: row.grace_started_at,
@@ -103,7 +99,7 @@ export function getSubscription(practiceId: string): SubscriptionView | null {
 }
 
 function storedSubscription(practiceId: string): SubRow {
-  const row = get<SubRow>('SELECT practice_id, monthly_fee_usd, billing_cycle_start, next_due_date, status, grace_started_at, mpesa_number FROM subscriptions WHERE practice_id = ?', practiceId)
+  const row = get<SubRow>('SELECT practice_id, monthly_fee_kes, billing_cycle_start, next_due_date, status, grace_started_at, mpesa_number FROM subscriptions WHERE practice_id = ?', practiceId)
   if (!row) throw new Error('This facility does not have a subscription record.')
   return row
 }
@@ -121,9 +117,9 @@ export function recordPayment(practiceId: string, input: { method: string; refer
   const paymentId = newId('pay')
   tx(() => {
     run(
-      `INSERT INTO subscription_payments (id, practice_id, amount_usd, method, reference, paid_at, cycle_start, cycle_end, confirmed_by, confirmed_by_name, created_at)
+      `INSERT INTO subscription_payments (id, practice_id, amount_kes, method, reference, paid_at, cycle_start, cycle_end, confirmed_by, confirmed_by_name, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      paymentId, practiceId, sub.monthly_fee_usd, input.method, input.reference ?? null, today, cycleStart, cycleEnd,
+      paymentId, practiceId, sub.monthly_fee_kes, input.method, input.reference ?? null, today, cycleStart, cycleEnd,
       input.confirmedBy ?? null, input.confirmedByName ?? null, nowISO(),
     )
     run(`UPDATE subscriptions SET next_due_date = ?, status = 'active', grace_started_at = NULL, updated_at = ? WHERE practice_id = ?`, cycleEnd, nowISO(), practiceId)
@@ -224,7 +220,7 @@ export function revenueSummary(): RevenueSummary {
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
 
   const paid = (p: { paid_at: string }) => new Date(`${p.paid_at.slice(0, 10)}T00:00:00.000Z`)
-  const sum = (rows: { amount_usd: number }[]) => rows.reduce((total, p) => total + p.amount_usd, 0)
+  const sum = (rows: { amount_kes: number }[]) => rows.reduce((total, p) => total + p.amount_kes, 0)
 
   const thisMonth = sum(payments.filter((p) => p.paid_at.slice(0, 7) === monthKey))
   const thisQuarter = sum(payments.filter((p) => { const d = paid(p); return d.getUTCFullYear() === year && Math.floor(d.getUTCMonth() / 3) === quarter }))
@@ -243,8 +239,8 @@ export function revenueSummary(): RevenueSummary {
   }
 
   const active = facilities.filter((f) => f.activeStatus && f.subscription?.status !== 'locked')
-  const monthlyTarget = active.length * SUBSCRIPTION_FEE_USD
-  const annualTarget = facilities.length * SUBSCRIPTION_FEE_USD * 12
+  const monthlyTarget = active.length * SUBSCRIPTION_FEE_KES
+  const annualTarget = facilities.length * SUBSCRIPTION_FEE_KES * 12
 
   return {
     today: todayStr(),

@@ -43,9 +43,9 @@ export default async function NewTreatmentPlanPage({ searchParams }: { searchPar
             </p>
           </div>
           <div>
-            <label htmlFor="branch_id" className="label">Branch</label>
+            <label htmlFor="branch_id" className="label">Facility</label>
             <select id="branch_id" name="branch_id" required className="field" defaultValue={presetBranch && branches.some((b) => b.id === presetBranch) ? presetBranch : branches.length === 1 ? branches[0].id : ''}>
-              <option value="" disabled>Select branch</option>
+              <option value="" disabled>Select facility</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
@@ -61,7 +61,7 @@ export default async function NewTreatmentPlanPage({ searchParams }: { searchPar
             </select>
           </div>
           <div>
-            <label htmlFor="value" className="label">Treatment value (₦)</label>
+            <label htmlFor="value" className="label">Treatment value (KES)</label>
             <input id="value" name="value" type="number" min="0" step="500" required placeholder="250000" className="field tnum" />
           </div>
           <div>

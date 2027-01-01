@@ -7,8 +7,10 @@ import { useEffect, useState } from 'react'
 import {
   AlertTriangle, BarChart3, Bell, Braces, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Drill, LayoutDashboard, ListChecks,
   MessageCircle, Menu, PhoneCall, PlusCircle, RefreshCcw, Settings, ShieldAlert, Stethoscope, UserRound, Users, X, LogOut, Wallet, TrendingUp, Globe2, Lock,
+  Coins, Target,
 } from 'lucide-react'
 import type { NavGroup } from '@/lib/nav'
+import { FacilitySwitcher, type SwitcherBadge, type SwitcherFacility } from './facility-switcher'
 import { cn } from '@/lib/utils'
 
 const ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
@@ -16,7 +18,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidt
   shieldAlert: ShieldAlert, listChecks: ListChecks, clipboardCheck: ClipboardCheck, chart: BarChart3, building: Building2, users: Users,
   settings: Settings, user: UserRound, clipboardList: ClipboardList, phone: PhoneCall, calendar: CalendarDays, alert: AlertTriangle, plus: PlusCircle,
   wallet: Wallet, buildings: Building2, trend: TrendingUp, globe: Globe2, lock: Lock,
-  patients: UserRound, rootcanal: Drill, braces: Braces,
+  patients: UserRound, rootcanal: Drill, braces: Braces, target: Target, coins: Coins,
 }
 
 export type ShellContextBadge = { label: string; tone: 'good' | 'warning' | 'critical' | 'neutral' }
@@ -53,8 +55,17 @@ function NavPending() {
   )
 }
 
+export type ShellFacilityScope = {
+  accountName: string
+  facilities: SwitcherFacility[]
+  active: string
+  canSwitch: boolean
+  badge?: SwitcherBadge
+}
+
 export function AppShell({
   nav, user, practiceName, isDemo, unread, homeHref, children, signOutAction, context, variant = 'facility', showNotifications = true,
+  facility, switchAction,
 }: {
   nav: NavGroup[]
   user: { name: string; roleLabel: string; email: string }
@@ -67,6 +78,8 @@ export function AppShell({
   context?: ShellContext
   variant?: 'facility' | 'platform'
   showNotifications?: boolean
+  facility?: ShellFacilityScope
+  switchAction?: (formData: FormData) => Promise<void>
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -96,7 +109,16 @@ export function AppShell({
           <X className="size-5" />
         </button>
       </div>
-      {context ? (
+      {facility && switchAction ? (
+        <FacilitySwitcher
+          accountName={facility.accountName}
+          facilities={facility.facilities}
+          active={facility.active}
+          canSwitch={facility.canSwitch}
+          badge={facility.badge}
+          switchAction={switchAction}
+        />
+      ) : context ? (
         <div className="mx-4 mb-5 rounded-xl bg-white/8 px-3.5 py-3 ring-1 ring-inset ring-white/10">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">{variant === 'platform' ? 'Mode' : 'Facility'}</p>
           <p className="mt-1 truncate text-sm font-semibold text-white" title={context.label}>{context.label}</p>

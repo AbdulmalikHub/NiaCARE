@@ -54,9 +54,9 @@ export default async function NewActionPage({ searchParams }: { searchParams: Pr
             </select>
           </div>
           <div>
-            <label htmlFor="branch_id" className="label">Branch</label>
+            <label htmlFor="branch_id" className="label">Facility</label>
             <select id="branch_id" name="branch_id" className="field" defaultValue="">
-              <option value="">Practice-wide (all branches)</option>
+              <option value="">All facilities (group-wide)</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>

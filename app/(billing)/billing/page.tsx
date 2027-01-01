@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Bell, Lock, Wallet } from 'lucide-react'
 import { canManageBilling, requireUser } from '@/lib/auth'
-import { fmtKesFromUsd, fmtUsd, getSubscription, MPESA_CONFIG, subscriptionLabel, type SubscriptionStatus } from '@/lib/billing'
+import { fmtKes, getSubscription, MPESA_CONFIG, subscriptionLabel, type SubscriptionStatus } from '@/lib/billing'
 import { fmtDate } from '@/lib/dates'
 import { roleHome } from '@/lib/constants'
 import { Badge, Card, PageHeader, SectionTitle, btn, type Tone } from '@/components/ui'
@@ -20,8 +20,7 @@ export default async function BillingPage() {
   const sub = getSubscription(user.practiceId)
   if (!sub) notFound()
 
-  const amountLabel = fmtUsd(sub.monthlyFeeUsd)
-  const kesLabel = fmtKesFromUsd(sub.monthlyFeeUsd)
+  const amountLabel = fmtKes(sub.monthlyFeeKes)
 
   const banner =
     sub.status === 'active' && sub.daysUntilDue <= 5
@@ -46,7 +45,7 @@ export default async function BillingPage() {
               icon: <Lock className="size-5 shrink-0 text-danger" />,
               title: 'System locked — payment required',
               titleClass: 'text-danger',
-              body: `Payment was due ${fmtDate(sub.nextDueDate)} (${sub.daysOverdue} day${sub.daysOverdue === 1 ? '' : 's'} ago). Operational pages are locked for everyone except you and your Practice Manager until the subscription is renewed.`,
+              body: `Payment was due ${fmtDate(sub.nextDueDate)} (${sub.daysOverdue} day${sub.daysOverdue === 1 ? '' : 's'} ago). Operational pages are locked for everyone except you and your Facility Manager until the subscription is renewed.`,
             }
           : null
 
@@ -73,7 +72,7 @@ export default async function BillingPage() {
         />
         <StatCard label="Monthly fee" value={amountLabel} foot="Billed every 30 days" />
         <StatCard label="Next due date" value={fmtDate(sub.nextDueDate)} accent={sub.status === 'active' ? 'default' : 'critical'} foot={`Cycle started ${fmtDate(sub.cycleStart)}`} />
-        <StatCard label="Lifetime payments" value={sub.payments.length} foot={`${fmtUsd(sub.payments.reduce((total, p) => total + p.amount_usd, 0))} paid to date`} />
+        <StatCard label="Lifetime payments" value={sub.payments.length} foot={`${fmtKes(sub.payments.reduce((total, p) => total + p.amount_kes, 0))} paid to date`} />
       </div>
 
       {banner ? (
@@ -93,7 +92,7 @@ export default async function BillingPage() {
             <p className="mt-0.5 text-sm text-muted-foreground">Send a payment prompt straight to your phone.</p>
           </div>
           <div className="px-5 py-4">
-            <RenewViaMpesa defaultPhone={sub.mpesaNumber} amountLabel={amountLabel} kesLabel={kesLabel} />
+            <RenewViaMpesa defaultPhone={sub.mpesaNumber} amountLabel={amountLabel} />
           </div>
         </Card>
 
@@ -151,7 +150,7 @@ export default async function BillingPage() {
                     <tr key={payment.id}>
                       <td className="font-semibold text-foreground">{fmtDate(payment.paid_at)}</td>
                       <td className="text-muted-foreground">{fmtDate(payment.cycle_start)} – {fmtDate(payment.cycle_end)}</td>
-                      <td className="font-semibold text-foreground tnum">{fmtUsd(payment.amount_usd)}</td>
+                      <td className="font-semibold text-foreground tnum">{fmtKes(payment.amount_kes)}</td>
                       <td>{payment.method}</td>
                       <td className="font-mono text-xs text-muted-foreground">{payment.reference ?? '—'}</td>
                       <td className="text-muted-foreground">{payment.confirmed_by_name ?? '—'}</td>

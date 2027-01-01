@@ -1,11 +1,10 @@
 import Link from 'next/link'
-import { branchOptions, greeting, resolveScope, requirePermission } from '@/lib/auth'
-import { computeAllModules, type Insight } from '@/lib/intelligence'
+import { getScope, greeting, requirePermission } from '@/lib/auth'
+import { computeAllModules, fmtValueCompact, type Insight } from '@/lib/intelligence'
 import { MODULES, moduleLabel } from '@/lib/constants'
 import { all, get } from '@/lib/db'
 import { fmtDate, quarterLabel } from '@/lib/dates'
-import { addQuery, one, periodFrom, type SP } from '@/lib/params'
-import { FilterBar } from '@/components/filter-bar'
+import { addQuery, periodFrom, type SP } from '@/lib/params'
 import { Flash } from '@/components/flash'
 import { Badge, Card, Dot, InsightList, PageHeader, SectionTitle, StatusPill, TrendBars, btn } from '@/components/ui'
 import { getOrCreatePracticeAudit } from '@/lib/audits'
@@ -31,8 +30,7 @@ export default async function ManagerDashboard({ searchParams }: { searchParams:
   const user = await requirePermission('intelligence.view')
   const sp = await searchParams
   const period = periodFrom(sp)
-  const scope = resolveScope(user, one(sp, 'branch'))
-  const branches = branchOptions(user)
+  const scope = await getScope(user)
   const modules = computeAllModules({ practiceId: user.practiceId, branchIds: scope.branchIds }, period, { trendCount: 6 })
   const insights = MODULES.flatMap((m) => modules[m.key].insights).sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity])
   const criticalInsights = insights.filter((i) => i.severity === 'critical' || i.title.includes('consecutive periods'))
@@ -77,14 +75,11 @@ export default async function ManagerDashboard({ searchParams }: { searchParams:
     <div>
       <PageHeader
         eyebrow={`${greeting()}, ${firstName}`}
-        title="Practice Operations Dashboard"
-        description={`${user.practiceName} · ${period.label}${scope.branchId ? '' : ' · all branches'}. Your working view: what needs attention now, what the team is doing, and how management action is performing.`}
+        title="Facility Operations Dashboard"
+        description={`${user.practiceName} · ${period.label}${scope.all ? ' · all facilities' : ''}. Your working view: what needs attention now, what the team is doing, and how management action is performing.`}
         actions={<Link href={addQuery('/reports', sp)} className={btn.secondary}>Reports</Link>}
       />
       <Flash sp={sp} />
-      <div className="mb-6">
-        <FilterBar branches={branches} branchId={scope.branchId} period={period} path="/manager" />
-      </div>
 
       <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Intelligence cards">
         {MODULES.map((meta) => {
@@ -173,8 +168,8 @@ export default async function ManagerDashboard({ searchParams }: { searchParams:
             <TaskRow count={safety.serious_open + safety.investigation_overdue} label="Serious incidents & overdue investigations" note={`${safety.open_incidents} open incidents; ${safety.serious_open} serious; ${safety.investigation_overdue} investigations overdue.`} href="/incidents?view=open" action="Open incidents" tone="critical" />
             <TaskRow count={safety.high_risk_open} label="High-risk IPC gaps" note={`${safety.open_findings} open IPC findings; ${safety.unactioned_findings} have no corrective action; ${safety.overdue_corrective} corrective actions overdue.`} href="/ipc/findings" action="Review findings" tone="critical" />
             <TaskRow count={actions.verification ?? 0} label="Actions waiting for verification" note="Responsible persons marked these complete. Verify the evidence, then complete or reopen." href={addQuery('/actions', sp, { status: 'Pending verification' })} action="Verify actions" tone="warning" />
-            <TaskRow count={treatment.pending_count} label="Pending treatment decisions" note={`${treatment.pending_count} plans worth ${treatment.pending_value ? '₦' + Math.round(treatment.pending_value / 1000000 * 10) / 10 + 'M' : '—'}; ${treatment.overdue_pending} past the decision window.`} href="/treatment-plans?filter=pending" action="View plans" tone="warning" />
-            <TaskRow count={auditSamples - auditAssessed} label={`Quarterly audit ${quarter} — ${audit.status}`} note={auditSamples === 0 ? 'No records sampled yet. Start the quarterly practice audit across all five intelligence cards.' : `${auditAssessed} of ${auditSamples} sampled records assessed.${ipcAudit ? ` IPC audit: ${ipcAudit.status}.` : ''}`} href={`/audits/${audit.id}`} action={auditSamples === 0 ? 'Start audit' : 'Continue audit'} tone="warning" />
+            <TaskRow count={treatment.pending_count} label="Pending treatment decisions" note={`${treatment.pending_count} plans worth ${treatment.pending_value ? fmtValueCompact(treatment.pending_value) : '—'}; ${treatment.overdue_pending} past the decision window.`} href="/treatment-plans?filter=pending" action="View plans" tone="warning" />
+            <TaskRow count={auditSamples - auditAssessed} label={`Quarterly audit ${quarter} — ${audit.status}`} note={auditSamples === 0 ? 'No records sampled yet. Start the quarterly facility audit across all five intelligence cards.' : `${auditAssessed} of ${auditSamples} sampled records assessed.${ipcAudit ? ` IPC audit: ${ipcAudit.status}.` : ''}`} href={`/audits/${audit.id}`} action={auditSamples === 0 ? 'Start audit' : 'Continue audit'} tone="warning" />
           </ul>
         </Card>
 

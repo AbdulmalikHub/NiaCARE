@@ -17,8 +17,8 @@ const SURNAMES = [
   'Ibrahim', 'Obi', 'Oluwole', 'Nnamdi', 'Ekpo',
 ]
 const PAYMENT_MIX = [
-  'Cash', 'Cash', 'Cash', 'Cash', 'Cash', 'Cash', 'Insurance — HMO', 'Insurance — HMO', 'Insurance — HMO',
-  'Insurance — NHIA', 'Corporate scheme', 'Corporate scheme',
+  'Cash', 'Cash', 'Cash', 'Cash', 'M-Pesa', 'M-Pesa', 'M-Pesa', 'Private insurance', 'Private insurance',
+  'SHA / NHIF', 'Corporate scheme', 'Corporate scheme',
 ]
 
 function hashString(value: string) {
@@ -59,8 +59,8 @@ export function generateDemographics(seed: string): PatientDemographics {
     ? FIRST_NAMES_FEMALE[Math.floor(rand() * FIRST_NAMES_FEMALE.length)]
     : FIRST_NAMES_MALE[Math.floor(rand() * FIRST_NAMES_MALE.length)]
   const last = SURNAMES[Math.floor(rand() * SURNAMES.length)]
-  const phone = `+234 ${['803', '806', '810', '813', '703', '809', '816', '805'][Math.floor(rand() * 8)]} ${String(Math.floor(rand() * 900) + 100)} ${String(Math.floor(rand() * 9000) + 1000)}`
-  const email = rand() < 0.42 ? `${first.toLowerCase()}.${last.toLowerCase()}@example.ng` : null
+  const phone = `+254 7${['1', '2', '4', '5'][Math.floor(rand() * 4)]}${Math.floor(rand() * 9)} ${String(Math.floor(rand() * 900) + 100)} ${String(Math.floor(rand() * 9000) + 1000)}`
+  const email = rand() < 0.42 ? `${first.toLowerCase()}.${last.toLowerCase()}@example.co.ke` : null
   const age = Math.floor(rand() * 60) + 6
   const year = new Date().getUTCFullYear() - age
   const month = String(Math.floor(rand() * 12) + 1).padStart(2, '0')
@@ -122,6 +122,24 @@ export function applyLatePermissionDefaults() {
           const allowed = DEFAULT_ROLE_PERMISSIONS[role.id].includes(permission) ? 1 : 0
           run('INSERT INTO role_permissions (practice_id, role, permission, allowed) VALUES (?, ?, ?, ?)', practice.id, role.id, permission, allowed)
         }
+      }
+    }
+  })
+}
+
+/** One-time: give existing practices the finance permission introduced with revenue & payments. */
+export function applyFinancePermission() {
+  if (!claimOnce('migration.finance_permission')) return
+  const practices = all<{ id: string }>('SELECT id FROM practices WHERE is_platform = 0')
+  tx(() => {
+    for (const practice of practices) {
+      for (const role of ROLES) {
+        const allowed = DEFAULT_ROLE_PERMISSIONS[role.id].includes('finance.manage') ? 1 : 0
+        run(
+          `INSERT INTO role_permissions (practice_id, role, permission, allowed) VALUES (?, ?, 'finance.manage', ?)
+           ON CONFLICT(practice_id, role, permission) DO NOTHING`,
+          practice.id, role.id, allowed,
+        )
       }
     }
   })

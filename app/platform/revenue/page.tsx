@@ -1,5 +1,5 @@
 import { requirePlatformAdmin } from '@/lib/auth'
-import { fmtUsd, listFacilities, revenueSummary, subscriptionLabel } from '@/lib/billing'
+import { fmtKes, listFacilities, revenueSummary, subscriptionLabel } from '@/lib/billing'
 import { Badge, Card, PageHeader, SectionTitle } from '@/components/ui'
 import { Progress, subscriptionTone } from '@/components/stat-card'
 
@@ -25,7 +25,7 @@ export default async function PlatformRevenuePage() {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">Monthly target</p>
-                <p className="mt-1 text-sm text-muted-foreground">{fmtUsd(revenue.thisMonth)} of {fmtUsd(revenue.monthlyTarget)} this month</p>
+                <p className="mt-1 text-sm text-muted-foreground">{fmtKes(revenue.thisMonth)} of {fmtKes(revenue.monthlyTarget)} this month</p>
               </div>
               <p className="text-2xl font-extrabold leading-none tracking-tight text-primary tnum">{revenue.targetPct}%</p>
             </div>
@@ -35,7 +35,7 @@ export default async function PlatformRevenuePage() {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">Annual target</p>
-                <p className="mt-1 text-sm text-muted-foreground">{fmtUsd(revenue.thisYear)} of {fmtUsd(revenue.annualTarget)} in {revenue.year}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{fmtKes(revenue.thisYear)} of {fmtKes(revenue.annualTarget)} in {revenue.year}</p>
               </div>
               <p className="text-2xl font-extrabold leading-none tracking-tight text-primary tnum">{revenue.annualPct}%</p>
             </div>
@@ -52,8 +52,8 @@ export default async function PlatformRevenuePage() {
               const pct = Math.max(3, Math.round((month.total / maxMonthly) * 100))
               const isCurrent = index === revenue.months.length - 1
               return (
-                <div key={month.key} className="flex h-full flex-1 flex-col items-center gap-2" title={`${month.label}: ${fmtUsd(month.total)}`}>
-                  <span className="text-[11px] font-bold text-foreground tnum">{fmtUsd(month.total)}</span>
+                <div key={month.key} className="flex h-full flex-1 flex-col items-center gap-2" title={`${month.label}: ${fmtKes(month.total)}`}>
+                  <span className="text-[11px] font-bold text-foreground tnum">{fmtKes(month.total)}</span>
                   <div className="flex w-full flex-1 items-end justify-center">
                     <div
                       className={`w-full max-w-[46px] rounded-t-lg ${isCurrent ? 'bg-lime' : 'bg-primary'} ${month.total === 0 ? 'opacity-30' : ''}`}
@@ -69,7 +69,7 @@ export default async function PlatformRevenuePage() {
             <caption>Subscription revenue by month</caption>
             <tbody>
               {revenue.months.map((month) => (
-                <tr key={month.key}><th scope="row">{month.label}</th><td>{fmtUsd(month.total)}</td></tr>
+                <tr key={month.key}><th scope="row">{month.label}</th><td>{fmtKes(month.total)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -88,7 +88,7 @@ export default async function PlatformRevenuePage() {
                 {revenue.byFacility.map((row) => (
                   <tr key={row.facilityId}>
                     <td className="font-semibold text-foreground">{facilityName.get(row.facilityId) ?? row.name}</td>
-                    <td className="font-semibold tnum">{fmtUsd(row.total)}</td>
+                    <td className="font-semibold tnum">{fmtKes(row.total)}</td>
                     <td className="tnum">{row.count}</td>
                     <td><Badge tone={subscriptionTone(row.status)} dot>{subscriptionLabel(row.status)}</Badge></td>
                   </tr>

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
+import { branchOptions, getScope, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
 import { getRules } from '@/lib/rules'
@@ -28,10 +28,9 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   const period = periodFrom(sp)
   const rules = getRules(user.practiceId)
   const today = todayStr()
-  const allowed = allowedBranchIds(user)
-  const branches = branchOptions(user).filter((b) => allowed.includes(b.id))
-  const branchParam = one(sp, 'branch')
-  const branchIds = branchParam && branchParam !== 'all' && allowed.includes(branchParam) ? [branchParam] : allowed
+  const scope = await getScope(user)
+  const branches = branchOptions(user).filter((b) => scope.allowed.includes(b.id))
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
   const canManage = can(user, 'appointments.manage')
   const currentPath = addQuery('/appointments', sp)
 
@@ -119,15 +118,6 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
               <div><label className="label" htmlFor="ap-to">To</label><input id="ap-to" type="date" name="to" defaultValue={period.custom ? period.end : ''} className="field !w-auto" /></div>
             </>
           ) : null}
-          {branches.length > 1 ? (
-            <div>
-              <label className="label" htmlFor="ap-branch">Branch</label>
-              <select id="ap-branch" name="branch" defaultValue={branchParam ?? 'all'} className="field !w-auto">
-                <option value="all">All branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-          ) : null}
           <button type="submit" className={btn.secondary}>Apply</button>
         </form>
       </div>
@@ -145,9 +135,9 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
                   <input id="ap-ref" name="patient_ref" required placeholder="PT-1001" className="field font-mono" />
                 </div>
                 <div>
-                  <label className="label" htmlFor="ap-branch-new">Branch</label>
+                  <label className="label" htmlFor="ap-branch-new">Facility</label>
                   <select id="ap-branch-new" name="branch_id" required className="field" defaultValue={branches.length === 1 ? branches[0].id : ''}>
-                    <option value="" disabled>Select branch</option>
+                    <option value="" disabled>Select facility</option>
                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                   </select>
                 </div>

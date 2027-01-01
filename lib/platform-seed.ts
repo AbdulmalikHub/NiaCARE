@@ -3,7 +3,7 @@ import { addDays, nowISO, todayStr } from './dates'
 import { newId } from './ids'
 import { hashPassword } from './auth'
 import { DEFAULT_ROLE_PERMISSIONS, ROLES, type Role } from './constants'
-import { BILLING_CYCLE_DAYS, SUBSCRIPTION_FEE_USD } from './billing'
+import { BILLING_CYCLE_DAYS, SUBSCRIPTION_FEE_KES } from './billing'
 import { DEFAULT_KPI_TARGETS, DEFAULT_RULES } from './rules'
 import { generateDemographics } from './patient-seed'
 
@@ -44,7 +44,7 @@ function addSubscription(practiceId: string, input: { monthsPaid: number; nextDu
   const start = addDays(nextDue, -BILLING_CYCLE_DAYS * input.monthsPaid)
   insert('subscriptions', {
     practice_id: practiceId,
-    monthly_fee_usd: SUBSCRIPTION_FEE_USD,
+    monthly_fee_kes: SUBSCRIPTION_FEE_KES,
     billing_cycle_start: start,
     next_due_date: nextDue,
     status: input.active ? 'active' : 'locked',
@@ -57,7 +57,7 @@ function addSubscription(practiceId: string, input: { monthsPaid: number; nextDu
     const paidAt = addDays(start, i * BILLING_CYCLE_DAYS)
     const method = methods[i % methods.length]
     insert('subscription_payments', {
-      id: newId('pay'), practice_id: practiceId, amount_usd: SUBSCRIPTION_FEE_USD, method,
+      id: newId('pay'), practice_id: practiceId, amount_kes: SUBSCRIPTION_FEE_KES, method,
       reference: method === 'M-Pesa' ? `S${newId('r').slice(2, 10).toUpperCase()}` : `BT-${String(4100 + i)}`,
       paid_at: paidAt, cycle_start: paidAt, cycle_end: addDays(paidAt, BILLING_CYCLE_DAYS),
       confirmed_by: 'system_seed', confirmed_by_name: 'System', created_at: stampFor(paidAt, 9),
@@ -88,15 +88,16 @@ export function provisionFacility(input: {
     id: practiceId, name: input.name, code: input.code, email: input.email ?? null, phone: input.phone ?? null, address: input.address ?? null,
     county: input.county || null, is_demo: 0, is_platform: 0, active_status: 1, deletion_status: null, onboarded_at: onboardedAt, created_at: stampFor(onboardedAt, 9),
   })
+  // The first facility onboarded is the account's main facility and keeps the facility name.
   insert('branches', {
-    id: branchId, practice_id: practiceId, name: 'Main Branch', code: 'MAIN', address: input.address ?? null, phone: input.phone ?? null, is_active: 1, created_at: stampFor(onboardedAt, 9),
+    id: branchId, practice_id: practiceId, name: input.name, code: 'MAIN', address: input.address ?? null, phone: input.phone ?? null, county: input.county || null, email: input.email ?? null, is_active: 1, created_at: stampFor(onboardedAt, 9),
   })
   seedFacilityBaseline(practiceId)
   const ownerId = addFacilityUser(practiceId, branchId, {
     name: input.ownerName, email: input.ownerEmail.toLowerCase(), role: 'owner', title: 'Facility Owner', passwordHash: hashPassword(INITIAL_ACCOUNT_PASSWORD), createdAt: onboardedAt,
   })
   insert('subscriptions', {
-    practice_id: practiceId, monthly_fee_usd: SUBSCRIPTION_FEE_USD, billing_cycle_start: today, next_due_date: addDays(today, BILLING_CYCLE_DAYS),
+    practice_id: practiceId, monthly_fee_kes: SUBSCRIPTION_FEE_KES, billing_cycle_start: today, next_due_date: addDays(today, BILLING_CYCLE_DAYS),
     status: 'active', grace_started_at: null, mpesa_number: '', updated_at: nowISO(),
   })
   return { practiceId, branchId, ownerId }
@@ -128,7 +129,7 @@ function ensureDemoSubscription() {
   )
   if (!demo) return
   if (!demo.county || !demo.onboarded_at) {
-    run('UPDATE practices SET county = COALESCE(county, ?), onboarded_at = COALESCE(onboarded_at, substr(created_at, 1, 10)) WHERE id = ?', 'Lagos', demo.id)
+    run('UPDATE practices SET county = COALESCE(county, ?), onboarded_at = COALESCE(onboarded_at, substr(created_at, 1, 10)) WHERE id = ?', 'Nairobi', demo.id)
   }
   const existing = get<{ practice_id: string }>('SELECT practice_id FROM subscriptions WHERE practice_id = ?', demo.id)
   if (existing) return
@@ -137,7 +138,7 @@ function ensureDemoSubscription() {
   const nextDue = addDays(todayStr(), nextDueInDays)
   const start = addDays(nextDue, -BILLING_CYCLE_DAYS * (monthsPaid + 1))
   insert('subscriptions', {
-    practice_id: demo.id, monthly_fee_usd: SUBSCRIPTION_FEE_USD, billing_cycle_start: start, next_due_date: nextDue,
+    practice_id: demo.id, monthly_fee_kes: SUBSCRIPTION_FEE_KES, billing_cycle_start: start, next_due_date: nextDue,
     status: 'active', grace_started_at: null, mpesa_number: '+254 712 445 980', updated_at: nowISO(),
   })
   const methods = ['Bank Transfer', 'M-Pesa', 'M-Pesa', 'Bank Transfer']
@@ -145,7 +146,7 @@ function ensureDemoSubscription() {
     const paidAt = addDays(start, i * BILLING_CYCLE_DAYS)
     const method = methods[i % methods.length]
     insert('subscription_payments', {
-      id: newId('pay'), practice_id: demo.id, amount_usd: SUBSCRIPTION_FEE_USD, method,
+      id: newId('pay'), practice_id: demo.id, amount_kes: SUBSCRIPTION_FEE_KES, method,
       reference: method === 'M-Pesa' ? `S${newId('r').slice(2, 10).toUpperCase()}` : 'BT-4098',
       paid_at: paidAt, cycle_start: paidAt, cycle_end: addDays(paidAt, BILLING_CYCLE_DAYS),
       confirmed_by: 'system_seed', confirmed_by_name: 'System', created_at: stampFor(paidAt, 9),
@@ -211,7 +212,7 @@ function ensureExtraFacilities() {
     name: 'NiaCare | Kileleshwa Smile Studio', code: 'NIA-NRB-02', county: 'Nairobi', email: 'info@kileleshwasmile.co.ke', phone: '+254 721 334 510',
     address: 'Kileleshwa, Nairobi', onboardedDaysAgo: 540, ownerName: 'Wanjiku Njoroge', ownerEmail: 'wanjiku@kileleshwasmile.co.ke', active: true,
     team: [
-      { name: 'Otieno Were', email: 'otieno@kileleshwasmile.co.ke', role: 'manager', title: 'Practice Manager' },
+      { name: 'Otieno Were', email: 'otieno@kileleshwasmile.co.ke', role: 'manager', title: 'Facility Manager' },
       { name: 'Dr. Peter Kamau', email: 'peter.kamau@kileleshwasmile.co.ke', role: 'dentist', title: 'Lead Dentist' },
       { name: 'Mercy Wambui', email: 'mercy@kileleshwasmile.co.ke', role: 'front_office', title: 'Front Office Lead' },
     ],

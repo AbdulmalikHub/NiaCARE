@@ -132,25 +132,50 @@ export async function requirePlatformAdmin(): Promise<SessionUser> {
   return user
 }
 
-/** Facility billing access, granted to the Facility Owner and Practice Manager. */
+/** Facility billing access, granted to the Facility Owner and Facility Manager. */
 export function canManageBilling(user: SessionUser) {
   return !isPlatformAdmin(user) && can(user, 'billing.manage')
 }
 
-/** Branch ids the user may read. Owner sees every active branch in the practice. */
+/** Cookie holding the facility the Facility Owner has selected in the sidebar. */
+export const FACILITY_COOKIE = 'nia_facility'
+export const ALL_FACILITIES = 'all'
+
+/** Facility ids the user may read. The Facility Owner sees every active facility; everyone else only the facilities assigned to them. */
 export function allowedBranchIds(user: SessionUser): string[] {
   const rows = all<{ id: string }>('SELECT id FROM branches WHERE practice_id = ? AND is_active = 1', user.practiceId)
-  const active = new Set(rows.map((r) => r.id))
   if (user.role === 'owner') return rows.map((r) => r.id)
-  if (user.role === 'manager' && user.branchIds.length === 0) return rows.map((r) => r.id)
+  const active = new Set(rows.map((r) => r.id))
   return user.branchIds.filter((id) => active.has(id))
 }
 
-/** Resolve the branch filter from a request. Returns the branch ids to filter on and whether it is a single branch. */
-export function resolveScope(user: SessionUser, branchParam?: string | null) {
+export type ActiveScope = {
+  /** Facility ids every query should read. */
+  branchIds: string[]
+  /** Set when exactly one facility is in scope. */
+  branchId: string | null
+  /** Every facility the user is allowed to read. */
+  allowed: string[]
+  /** True when more than one facility is in scope. */
+  all: boolean
+}
+
+/**
+ * The single facility scope used by every page. The Facility Owner picks a facility once in the
+ * sidebar and the whole system follows that selection. Other users always work within the
+ * facilities assigned to them.
+ */
+export async function getScope(user: SessionUser): Promise<ActiveScope> {
   const allowed = allowedBranchIds(user)
-  if (branchParam && branchParam !== 'all' && allowed.includes(branchParam)) return { branchIds: [branchParam], branchId: branchParam as string | null, allowed }
-  return { branchIds: allowed, branchId: null as string | null, allowed }
+  if (user.role === 'owner') {
+    const store = await cookies()
+    const selected = store.get(FACILITY_COOKIE)?.value
+    if (selected && selected !== ALL_FACILITIES && allowed.includes(selected)) {
+      return { branchIds: [selected], branchId: selected, allowed, all: false }
+    }
+    return { branchIds: allowed, branchId: allowed.length === 1 ? allowed[0] : null, allowed, all: allowed.length > 1 }
+  }
+  return { branchIds: allowed, branchId: allowed.length === 1 ? allowed[0] : null, allowed, all: allowed.length > 1 }
 }
 
 export function assertBranchAccess(user: SessionUser, branchId: string) {

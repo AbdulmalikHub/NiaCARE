@@ -105,6 +105,11 @@ function isDateString(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseDate(value).getTime())
 }
 
+function shortDate(value: string) {
+  const d = parseDate(value)
+  return `${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`
+}
+
 export function parsePeriod(params: { period?: string; from?: string; to?: string }): Period {
   if (isDateString(params.from) && isDateString(params.to) && params.from <= params.to) {
     const span = Math.max(0, diffDays(params.from, params.to))
@@ -115,7 +120,7 @@ export function parsePeriod(params: { period?: string; from?: string; to?: strin
       start: params.from,
       end: params.to,
       label: `${params.from} → ${params.to}`,
-      short: `${params.from.slice(5)}→${params.to.slice(5)}`,
+      short: shortDate(params.from),
       prevStart,
       prevEnd,
       prevLabel: `${prevStart} → ${prevEnd}`,
@@ -132,7 +137,7 @@ export function shiftPeriod(period: Period, steps: number): Period {
     const span = diffDays(period.start, period.end) + 1
     const start = addDays(period.start, -span * steps)
     const end = addDays(period.end, -span * steps)
-    return { ...period, start, end, prevStart: addDays(start, -span), prevEnd: addDays(start, -1), label: `${start} → ${end}`, short: period.short }
+    return { ...period, start, end, prevStart: addDays(start, -span), prevEnd: addDays(start, -1), label: `${start} → ${end}`, short: shortDate(start) }
   }
   let p: Period = period
   for (let i = 0; i < steps; i++) {

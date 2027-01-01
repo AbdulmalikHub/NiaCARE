@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
+import { getScope, can, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { fmtDate, todayStr } from '@/lib/dates'
 import { addQuery, one, type SP } from '@/lib/params'
@@ -18,10 +18,8 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
   const user = await requireAnyPermission(['safety.manage', 'safety.view_all'])
   const sp = await searchParams
   const view = one(sp, 'view') ?? 'open'
-  const allowed = allowedBranchIds(user)
-  const branches = branchOptions(user).filter((b) => allowed.includes(b.id))
-  const branchParam = one(sp, 'branch')
-  const branchIds = branchParam && branchParam !== 'all' && allowed.includes(branchParam) ? [branchParam] : allowed
+  const scope = await getScope(user)
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
   const today = todayStr()
   const currentPath = addQuery('/incidents', sp)
 
@@ -62,7 +60,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
     <div>
       <PageHeader
         title="Patient Safety Incidents"
-        description="Every incident is reported, investigated, actioned and closed. Serious incidents notify the Owner, Practice Manager and IPC lead immediately; high and serious incidents need a completed investigation before closure."
+        description="Every incident is reported, investigated, actioned and closed. Serious incidents notify the Owner, Facility Manager and IPC lead immediately; high and serious incidents need a completed investigation before closure."
         actions={can(user, 'safety.manage') ? <Link href="/incidents/new" className={btn.primary}>Report incident</Link> : null}
       />
       <Flash sp={sp} />
@@ -77,19 +75,6 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
 
       <div className="mb-4 flex flex-col gap-3">
         <Tabs tabs={tabs} current={currentPath} />
-        {branches.length > 1 ? (
-          <form method="get" action="/incidents" className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="view" value={view} />
-            <div>
-              <label className="label" htmlFor="inc-branch">Branch</label>
-              <select id="inc-branch" name="branch" defaultValue={branchParam ?? 'all'} className="field !w-auto">
-                <option value="all">All branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-            <button type="submit" className={btn.secondary}>Apply</button>
-          </form>
-        ) : null}
       </div>
 
       {rows.length === 0 ? (
@@ -99,7 +84,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           <div className="overflow-x-auto">
             <table className="tbl min-w-[820px]">
               <thead>
-                <tr><th>Reference</th><th>Occurred</th><th>Category</th><th>Severity</th><th>Status</th><th>Investigation</th><th>Investigator</th><th>Branch</th><th /></tr>
+                <tr><th>Reference</th><th>Occurred</th><th>Category</th><th>Severity</th><th>Status</th><th>Investigation</th><th>Investigator</th><th>Facility</th><th /></tr>
               </thead>
               <tbody>
                 {rows.map((i) => (

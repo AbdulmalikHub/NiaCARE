@@ -53,7 +53,7 @@ export default async function IpcDashboard({ searchParams }: { searchParams: Pro
       <PageHeader
         eyebrow={`${greeting()}, ${user.fullName.split(' ')[0]}`}
         title="Safety & IPC Dashboard"
-        description="Report incidents, complete investigations, run the quarterly IPC audit and close findings through corrective action. Serious incidents and high-risk gaps notify the Owner and Practice Manager automatically."
+        description="Report incidents, complete investigations, run the quarterly IPC audit and close findings through corrective action. Serious incidents and high-risk gaps notify the Owner and Facility Manager automatically."
         actions={
           <>
             <Link href="/incidents/new" className={btn.primary}>Report incident</Link>

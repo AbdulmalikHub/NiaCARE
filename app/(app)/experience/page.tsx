@@ -1,4 +1,4 @@
-import { allowedBranchIds, branchOptions, requirePermission } from '@/lib/auth'
+import { branchOptions, getScope, requirePermission } from '@/lib/auth'
 import { all, inClause } from '@/lib/db'
 import { fmtDate, fmtDateTime, todayStr } from '@/lib/dates'
 import { getRules } from '@/lib/rules'
@@ -26,10 +26,9 @@ export default async function ExperiencePage({ searchParams }: { searchParams: P
   const period = periodFrom(sp)
   const rules = getRules(user.practiceId)
   const today = todayStr()
-  const allowed = allowedBranchIds(user)
-  const branches = branchOptions(user).filter((b) => allowed.includes(b.id))
-  const branchParam = one(sp, 'branch')
-  const branchIds = branchParam && branchParam !== 'all' && allowed.includes(branchParam) ? [branchParam] : allowed
+  const scope = await getScope(user)
+  const branches = branchOptions(user).filter((b) => scope.allowed.includes(b.id))
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
   const currentPath = addQuery('/experience', sp)
 
   const moduleResult = computeModule({ practiceId: user.practiceId, branchIds }, period, 'experience', getModuleCtx(user.practiceId), { light: true })
@@ -66,7 +65,7 @@ export default async function ExperiencePage({ searchParams }: { searchParams: P
     <div>
       <PageHeader
         title="Patient Experience"
-        description={`Feedback sentiment and the complaints register. Complaints have a ${rules.complaint_target_days}-day resolution target; complaints unresolved ${rules.complaint_escalate_days}+ days past target escalate to the Practice Manager and Owner. Recurring themes are flagged when a category reaches ${rules.complaint_recurring_count} complaints in 90 days.`}
+        description={`Feedback sentiment and the complaints register. Complaints have a ${rules.complaint_target_days}-day resolution target; complaints unresolved ${rules.complaint_escalate_days}+ days past target escalate to the Facility Manager and Owner. Recurring themes are flagged when a category reaches ${rules.complaint_recurring_count} complaints in 90 days.`}
       />
       <Flash sp={sp} />
 
@@ -88,15 +87,6 @@ export default async function ExperiencePage({ searchParams }: { searchParams: P
               <div><label className="label" htmlFor="ex-to">To</label><input id="ex-to" type="date" name="to" defaultValue={period.custom ? period.end : ''} className="field !w-auto" /></div>
             </>
           ) : null}
-          {branches.length > 1 ? (
-            <div>
-              <label className="label" htmlFor="ex-branch">Branch</label>
-              <select id="ex-branch" name="branch" defaultValue={branchParam ?? 'all'} className="field !w-auto">
-                <option value="all">All branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-          ) : null}
           <button type="submit" className={btn.secondary}>Apply</button>
         </form>
       </div>
@@ -110,9 +100,9 @@ export default async function ExperiencePage({ searchParams }: { searchParams: P
               <input type="hidden" name="returnTo" value={currentPath} />
               <div><label className="label" htmlFor="cm-ref">Patient reference</label><input id="cm-ref" name="patient_ref" required placeholder="PT-1001" className="field font-mono" /></div>
               <div>
-                <label className="label" htmlFor="cm-branch">Branch</label>
+                <label className="label" htmlFor="cm-branch">Facility</label>
                 <select id="cm-branch" name="branch_id" required className="field" defaultValue={branches.length === 1 ? branches[0].id : ''}>
-                  <option value="" disabled>Select branch</option>
+                  <option value="" disabled>Select facility</option>
                   {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
               </div>

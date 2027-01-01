@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { allowedBranchIds, branchOptions, requirePermission } from '@/lib/auth'
+import { branchOptions, getScope, requirePermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
 import { getRules } from '@/lib/rules'
@@ -27,10 +27,9 @@ export default async function RecallsPage({ searchParams }: { searchParams: Prom
   const period = periodFrom(sp)
   const rules = getRules(user.practiceId)
   const today = todayStr()
-  const allowed = allowedBranchIds(user)
-  const branches = branchOptions(user).filter((b) => allowed.includes(b.id))
-  const branchParam = one(sp, 'branch')
-  const branchIds = branchParam && branchParam !== 'all' && allowed.includes(branchParam) ? [branchParam] : allowed
+  const scope = await getScope(user)
+  const branches = branchOptions(user).filter((b) => scope.allowed.includes(b.id))
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
   const currentPath = addQuery('/recalls', sp)
 
   const where: string[] = ['r.practice_id = ?']
@@ -73,7 +72,7 @@ export default async function RecallsPage({ searchParams }: { searchParams: Prom
     <div>
       <PageHeader
         title="Recall List"
-        description={`Recall records by due date with contact attempts, bookings and overdue status. Recalls overdue by more than ${rules.recall_overdue_escalate_days} days escalate to the Practice Manager.`}
+        description={`Recall records by due date with contact attempts, bookings and overdue status. Recalls overdue by more than ${rules.recall_overdue_escalate_days} days escalate to the Facility Manager.`}
       />
       <Flash sp={sp} />
 
@@ -94,15 +93,6 @@ export default async function RecallsPage({ searchParams }: { searchParams: Prom
               <div><label className="label" htmlFor="rc-to">To</label><input id="rc-to" type="date" name="to" defaultValue={period.custom ? period.end : ''} className="field !w-auto" /></div>
             </>
           ) : null}
-          {branches.length > 1 ? (
-            <div>
-              <label className="label" htmlFor="rc-branch">Branch</label>
-              <select id="rc-branch" name="branch" defaultValue={branchParam ?? 'all'} className="field !w-auto">
-                <option value="all">All branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-          ) : null}
           <button type="submit" className={btn.secondary}>Apply</button>
         </form>
       </div>
@@ -116,9 +106,9 @@ export default async function RecallsPage({ searchParams }: { searchParams: Prom
               <input type="hidden" name="returnTo" value={currentPath} />
               <div><label className="label" htmlFor="rc-ref">Patient reference</label><input id="rc-ref" name="patient_ref" required placeholder="PT-1001" className="field font-mono" /></div>
               <div>
-                <label className="label" htmlFor="rc-branch-new">Branch</label>
+                <label className="label" htmlFor="rc-branch-new">Facility</label>
                 <select id="rc-branch-new" name="branch_id" required className="field" defaultValue={branches.length === 1 ? branches[0].id : ''}>
-                  <option value="" disabled>Select branch</option>
+                  <option value="" disabled>Select facility</option>
                   {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
               </div>

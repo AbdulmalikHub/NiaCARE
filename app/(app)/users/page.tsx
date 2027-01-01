@@ -5,6 +5,7 @@ import { all } from '@/lib/db'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
 import { PERMISSIONS, ROLES, roleLabel } from '@/lib/constants'
 import { createResetLink, revokeInvitation, toggleUserActive, updateRolePermissions } from '@/app/actions/admin'
+import { updateUserFacilities } from '@/app/actions/facility'
 import { AddStaffDialog } from '@/components/add-staff-dialog'
 import { SubmitButton, CopyButton } from '@/components/form'
 import { Flash } from '@/components/flash'
@@ -23,9 +24,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
   const base = `${proto}://${host}`
 
-  const users = all<{ id: string; full_name: string; email: string; role: string; title: string | null; is_active: number; last_login_at: string | null; created_at: string; branches: string | null }>(
+  const users = all<{ id: string; full_name: string; email: string; role: string; title: string | null; is_active: number; last_login_at: string | null; created_at: string; branches: string | null; branch_ids: string | null }>(
     `SELECT u.id, u.full_name, u.email, u.role, u.title, u.is_active, u.last_login_at, u.created_at,
-       (SELECT GROUP_CONCAT(b.name, ', ') FROM user_branches ub JOIN branches b ON b.id = ub.branch_id WHERE ub.user_id = u.id) AS branches
+       (SELECT GROUP_CONCAT(b.name, ', ') FROM user_branches ub JOIN branches b ON b.id = ub.branch_id WHERE ub.user_id = u.id) AS branches,
+       (SELECT GROUP_CONCAT(ub.branch_id) FROM user_branches ub WHERE ub.user_id = u.id) AS branch_ids
      FROM users u WHERE u.practice_id = ? ORDER BY u.is_active DESC, CASE u.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, u.created_at`, user.practiceId,
   )
   const branches = all<{ id: string; name: string }>('SELECT id, name FROM branches WHERE practice_id = ? AND is_active = 1 ORDER BY created_at, name', user.practiceId)
@@ -40,9 +42,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     try {
       const ids = JSON.parse(json) as string[]
       const names = ids.map((id) => branchName.get(id)).filter(Boolean)
-      return names.length ? names.join(', ') : 'All branches'
+      return names.length ? names.join(', ') : 'All facilities'
     } catch {
-      return 'All branches'
+      return 'All facilities'
     }
   }
   const rolePerms = all<{ role: string; permission: string }>('SELECT role, permission FROM role_permissions WHERE practice_id = ? AND allowed = 1', user.practiceId)
@@ -66,7 +68,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <PageHeader
         eyebrow="Administration"
         title="Team & Roles"
-        description={`${activeCount} active staff member${activeCount === 1 ? '' : 's'} of ${users.length} account${users.length === 1 ? '' : 's'}. Add staff, assign their role and branches, deliver the one-time account creation link, and control what each role can see and do.`}
+        description={`${activeCount} active staff member${activeCount === 1 ? '' : 's'} of ${users.length} account${users.length === 1 ? '' : 's'}. Add staff, give them a role and the facilities they work in, and deliver the one-time account creation link. As Facility Owner you decide which facilities each person can see.`}
         actions={<AddStaffDialog branches={branches} />}
       />
       <Flash sp={sp} />
@@ -94,13 +96,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       <Card className="overflow-hidden">
         <div className="px-5 pt-5">
-          <SectionTitle title="Staff members" description="Roles decide what a person can see and do; branches decide which location’s records they work on." />
+          <SectionTitle title="Staff members" description="Roles decide what a person can see and do; facilities decide which location’s records they work on. Staff only ever see the facilities assigned to them." />
         </div>
         <TableShell className="mt-4 rounded-none border-x-0 border-b-0">
           <table className="tbl min-w-[980px]">
             <thead>
               <tr>
-                <th>Staff member</th><th>Role</th><th>Branches</th><th>Account link</th><th>Status</th><th><span className="sr-only">Actions</span></th>
+                <th>Staff member</th><th>Role</th><th>Facilities</th><th>Account link</th><th>Status</th><th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -163,7 +165,24 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       </div>
                     </td>
                     <td><Badge tone="primary">{roleLabel(u.role)}</Badge></td>
-                    <td className="text-xs">{u.branches ?? 'All branches'}</td>
+                    <td className="text-xs">
+                      <span className="block">{u.role === 'owner' ? 'All facilities' : (u.branches ?? 'No facility assigned')}</span>
+                      {user.role === 'owner' && u.role !== 'owner' ? (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-[11px] font-semibold text-primary hover:underline">Change facilities</summary>
+                          <form action={updateUserFacilities} className="mt-2 flex flex-col gap-1.5">
+                            <input type="hidden" name="user_id" value={u.id} />
+                            {branches.map((b) => (
+                              <label key={b.id} className="flex items-center gap-1.5 text-[11px] text-foreground">
+                                <input type="checkbox" name="branch_ids" value={b.id} defaultChecked={(u.branch_ids ?? '').split(',').includes(b.id)} className="size-3.5 accent-[var(--primary)]" />
+                                {b.name}
+                              </label>
+                            ))}
+                            <SubmitButton variant="secondary" className="!mt-1 !w-max !px-2 !py-1 !text-[11px]" pendingLabel="Saving…">Save facilities</SubmitButton>
+                          </form>
+                        </details>
+                      ) : null}
+                    </td>
                     <td>
                       {invite ? (
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -243,7 +262,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             )
           })}
           <Card className="p-5">
-            <SectionTitle title="Facility Owner" description="Owner permissions are fixed: full intelligence, reports, management actions approval, practice, users and settings." />
+            <SectionTitle title="Facility Owner" description="Owner permissions are fixed: full intelligence, reports, management actions approval, facilities, finance, users and settings." />
             <ul className="mt-3 flex flex-col gap-1 text-sm">
               {PERMISSIONS.filter((p) => (permByRole.get('owner') ?? new Set()).has(p.key)).map((p) => (
                 <li key={p.key} className="text-foreground"><span className="mr-1.5 text-success">●</span>{p.label}</li>

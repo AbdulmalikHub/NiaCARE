@@ -85,7 +85,7 @@ export function getOrCreatePracticeAudit(practiceId: string, year: number, quart
   return get<AuditRow>('SELECT * FROM audits WHERE id = ?', id)!
 }
 
-/** Ensures the current quarter has a scheduled practice audit and IPC audit. Returns the quarter label. */
+/** Ensures the current quarter has a scheduled facility audit and IPC audit. Returns the quarter label. */
 export function ensureQuarterRecords(practiceId: string, date: Date = new Date()) {
   const year = date.getUTCFullYear()
   const quarter = quarterOf(date)

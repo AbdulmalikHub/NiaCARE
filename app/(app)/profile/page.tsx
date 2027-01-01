@@ -30,7 +30,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <DetailRow label="Email">{user.email}</DetailRow>
             <DetailRow label="Role">{roleLabel(user.role)}{user.title ? ` · ${user.title}` : ''}</DetailRow>
             <DetailRow label="Practice">{user.practiceName}</DetailRow>
-            <DetailRow label="Branches">{branches.length === 0 ? 'All branches' : branches.map((b) => b.name).join(', ')}</DetailRow>
+            <DetailRow label="Facilities">{branches.length === 0 ? 'All facilities' : branches.map((b) => b.name).join(', ')}</DetailRow>
             <DetailRow label="Last sign-in">{fmtDateTime(row?.last_login_at)}</DetailRow>
             <DetailRow label="Account created">{fmtDateTime(row?.created_at)}</DetailRow>
           </dl>

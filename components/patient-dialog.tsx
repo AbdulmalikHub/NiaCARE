@@ -96,7 +96,7 @@ export function PatientDialog({
               <div className="sm:col-span-2">
                 <label htmlFor={`${prefix}-branch`} className="label">Home branch</label>
                 <select id={`${prefix}-branch`} name="branch_id" required defaultValue={branches.length === 1 ? branches[0].id : ''} className="field">
-                  <option value="" disabled>Select branch</option>
+                  <option value="" disabled>Select facility</option>
                   {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
               </div>

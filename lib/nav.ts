@@ -63,7 +63,14 @@ function groupsFor(user: SessionUser): NavGroup[] {
 
   if (user.role === 'owner') {
     return [
-      { title: 'Workspace', items: [{ href: '/owner', label: 'Practice Overview', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
+      {
+        title: 'Workspace',
+        items: [
+          { href: '/decisions', label: 'Decision Centre', icon: 'target', permissions: INTELLIGENCE },
+          { href: '/owner', label: 'Facility Overview', icon: 'dashboard', permissions: INTELLIGENCE },
+          notifications,
+        ],
+      },
       { title: 'Patient Journey', items: patientJourney },
       { title: 'Specialised Tracking', items: specialisedTracking },
       { title: 'Intelligence', items: intelligence },
@@ -78,8 +85,9 @@ function groupsFor(user: SessionUser): NavGroup[] {
       {
         title: 'Administration',
         items: [
+          { href: '/owner/facilities', label: 'My Facilities', icon: 'buildings', permissions: ['practice.manage'] },
+          { href: '/finance', label: 'Revenue & Payments', icon: 'coins', permissions: ['finance.manage'] },
           { href: '/billing', label: 'Billing & Subscription', icon: 'wallet', permissions: ['billing.manage'] },
-          { href: '/practice', label: 'Practice & Branches', icon: 'building', permissions: ['practice.manage'] },
           { href: '/users', label: 'Team & Roles', icon: 'users', permissions: ['users.manage'] },
           { href: '/settings', label: 'Rules & Targets', icon: 'settings', permissions: ['settings.manage'] },
         ],
@@ -90,7 +98,14 @@ function groupsFor(user: SessionUser): NavGroup[] {
 
   if (user.role === 'manager') {
     return [
-      { title: 'Workspace', items: [{ href: '/manager', label: 'Operations Dashboard', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
+      {
+        title: 'Workspace',
+        items: [
+          { href: '/decisions', label: 'Decision Centre', icon: 'target', permissions: INTELLIGENCE },
+          { href: '/manager', label: 'Facility Operations', icon: 'dashboard', permissions: INTELLIGENCE },
+          notifications,
+        ],
+      },
       { title: 'Patient Journey', items: patientJourney },
       { title: 'Specialised Tracking', items: specialisedTracking },
       {
@@ -109,6 +124,7 @@ function groupsFor(user: SessionUser): NavGroup[] {
           { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck', permissions: AUDITS },
           { href: '/actions', label: 'Management Actions', icon: 'listChecks', permissions: ACTIONS },
           { href: '/reports', label: 'Reports', icon: 'chart', permissions: ['reports.view'] },
+          { href: '/finance', label: 'Revenue & Payments', icon: 'coins', permissions: ['finance.manage'] },
           { href: '/billing', label: 'Billing & Subscription', icon: 'wallet', permissions: ['billing.manage'] },
         ],
       },
@@ -135,7 +151,14 @@ function groupsFor(user: SessionUser): NavGroup[] {
 
   if (user.role === 'front_office') {
     return [
-      { title: 'Workspace', items: [{ href: '/front-office', label: "Today's Work", icon: 'dashboard', permissions: ['appointments.manage'] }, notifications] },
+      {
+        title: 'Workspace',
+        items: [
+          { href: '/front-office', label: "Today's Work", icon: 'dashboard', permissions: ['appointments.manage'] },
+          { href: '/finance', label: 'Revenue & Payments', icon: 'coins', permissions: ['finance.manage'] },
+          notifications,
+        ],
+      },
       { title: 'Patient Journey', items: patientJourney },
       { title: 'Account', items: [profile] },
     ]

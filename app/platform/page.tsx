@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { PlusCircle } from 'lucide-react'
 import { requirePlatformAdmin } from '@/lib/auth'
-import { fmtUsd, listFacilities, revenueSummary, subscriptionLabel, SUBSCRIPTION_FEE_USD } from '@/lib/billing'
+import { fmtKes, listFacilities, revenueSummary, subscriptionLabel, SUBSCRIPTION_FEE_KES } from '@/lib/billing'
 import { fmtDate } from '@/lib/dates'
 import { Badge, Card, PageHeader, SectionTitle, btn } from '@/components/ui'
 import { FootDot, Progress, StatCard, subscriptionTone } from '@/components/stat-card'
@@ -42,11 +42,11 @@ export default async function PlatformOverviewPage() {
       <section className="mb-8">
         <SectionTitle title="Revenue collected" description="Subscription revenue across all facilities, rolled up by period." className="mb-4" />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <StatCard label="This month" value={fmtUsd(revenue.thisMonth)} foot={revenue.monthLabel} />
-          <StatCard label="This quarter" value={fmtUsd(revenue.thisQuarter)} foot={revenue.quarterLabel} />
-          <StatCard label="This half-year" value={fmtUsd(revenue.thisHalf)} foot={revenue.halfLabel} />
-          <StatCard label="This year" value={fmtUsd(revenue.thisYear)} foot={`${revenue.year} to date`} />
-          <StatCard label="All-time revenue" value={fmtUsd(revenue.allTime)} accent="primary" foot={`${revenue.paymentCount} payment${revenue.paymentCount === 1 ? '' : 's'} total`} />
+          <StatCard label="This month" value={fmtKes(revenue.thisMonth)} foot={revenue.monthLabel} />
+          <StatCard label="This quarter" value={fmtKes(revenue.thisQuarter)} foot={revenue.quarterLabel} />
+          <StatCard label="This half-year" value={fmtKes(revenue.thisHalf)} foot={revenue.halfLabel} />
+          <StatCard label="This year" value={fmtKes(revenue.thisYear)} foot={`${revenue.year} to date`} />
+          <StatCard label="All-time revenue" value={fmtKes(revenue.allTime)} accent="primary" foot={`${revenue.paymentCount} payment${revenue.paymentCount === 1 ? '' : 's'} total`} />
         </div>
       </section>
 
@@ -57,7 +57,7 @@ export default async function PlatformOverviewPage() {
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">Target achieved</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {fmtUsd(revenue.thisMonth)} collected of {fmtUsd(revenue.monthlyTarget)} target ({revenue.activeFacilityCount} active facilit{revenue.activeFacilityCount === 1 ? 'y' : 'ies'} × {fmtUsd(SUBSCRIPTION_FEE_USD)})
+                {fmtKes(revenue.thisMonth)} collected of {fmtKes(revenue.monthlyTarget)} target ({revenue.activeFacilityCount} active facilit{revenue.activeFacilityCount === 1 ? 'y' : 'ies'} × {fmtKes(SUBSCRIPTION_FEE_KES)})
               </p>
             </div>
             <p className="text-2xl font-extrabold leading-none tracking-tight text-primary tnum">{revenue.targetPct}%</p>

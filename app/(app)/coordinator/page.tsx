@@ -111,7 +111,7 @@ export default async function CoordinatorDashboard({ searchParams }: { searchPar
         <CardList title="No-show & patient request follow-ups" description="Missed appointments and patients who asked for later contact." list={patientRequests.concat(dueToday.filter(() => false))} empty="No no-show or patient-request follow-ups open." />
         {upcoming.length > 0 ? <CardList title="Coming up in the next 7 days" description="Upcoming follow-up work so you can plan the week." list={upcoming} empty="" /> : null}
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">Follow-ups overdue by more than the configured threshold are escalated to the Practice Manager automatically. <Link href="/notifications" className="font-semibold text-primary hover:underline">View notifications</Link></p>
+      <p className="mt-4 text-xs text-muted-foreground">Follow-ups overdue by more than the configured threshold are escalated to the Facility Manager automatically. <Link href="/notifications" className="font-semibold text-primary hover:underline">View notifications</Link></p>
     </div>
   )
 }

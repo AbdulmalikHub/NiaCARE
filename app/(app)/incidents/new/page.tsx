@@ -16,16 +16,16 @@ export default async function NewIncidentPage({ searchParams }: { searchParams: 
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Report a patient safety incident"
-        description="Record what happened, the immediate response and whether a corrective action is required. Serious incidents notify the Owner, Practice Manager and IPC lead as soon as the report is saved."
+        description="Record what happened, the immediate response and whether a corrective action is required. Serious incidents notify the Owner, Facility Manager and IPC lead as soon as the report is saved."
         actions={<Link href="/incidents" className={btn.secondary}>All incidents</Link>}
       />
       <Flash sp={sp} />
       <Card className="p-6">
         <form action={reportIncident} className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="branch_id" className="label">Branch</label>
+            <label htmlFor="branch_id" className="label">Facility</label>
             <select id="branch_id" name="branch_id" required className="field" defaultValue={branches.length === 1 ? branches[0].id : ''}>
-              <option value="" disabled>Select branch</option>
+              <option value="" disabled>Select facility</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>

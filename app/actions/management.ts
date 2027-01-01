@@ -75,7 +75,7 @@ export async function updateAction(formData: FormData) {
   let message = ''
 
   if (op === 'assign') {
-    if (!can(user, 'actions.manage')) fail(formData, 'Only the Practice Manager or Owner can assign actions.')
+    if (!can(user, 'actions.manage')) fail(formData, 'Only the Facility Manager or Owner can assign actions.')
     const responsibleId = text(formData, 'responsible_id')
     const responsible = get<{ id: string; full_name: string }>('SELECT id, full_name FROM users WHERE id = ? AND practice_id = ? AND is_active = 1', responsibleId, user.practiceId)
     if (!responsible) fail(formData, 'Select a valid responsible person.')
@@ -99,7 +99,7 @@ export async function updateAction(formData: FormData) {
     run(`UPDATE management_actions SET status = 'Pending verification', completion_notes = ?, completed_at = COALESCE(completed_at, ?), updated_at = ? WHERE id = ?`, notes, now, now, action.id)
     message = 'Marked complete — waiting for manager verification.'
   } else if (op === 'verify') {
-    if (!can(user, 'actions.manage')) fail(formData, 'Only the Practice Manager or Owner can verify actions.')
+    if (!can(user, 'actions.manage')) fail(formData, 'Only the Facility Manager or Owner can verify actions.')
     if (action.status !== 'Pending verification') fail(formData, 'Only actions pending verification can be verified.')
     run(`UPDATE management_actions SET status = 'Completed', verification_status = 'Verified', verified_by = ?, verified_at = ?, updated_at = ? WHERE id = ?`, user.id, now, now, action.id)
     message = 'Action verified as completed.'
@@ -109,7 +109,7 @@ export async function updateAction(formData: FormData) {
     run(`UPDATE management_actions SET status = 'Closed', closed_at = ?, updated_at = ? WHERE id = ?`, now, now, action.id)
     message = 'Action closed.'
   } else if (op === 'reopen') {
-    if (!can(user, 'actions.manage')) fail(formData, 'Only the Practice Manager or Owner can reopen actions.')
+    if (!can(user, 'actions.manage')) fail(formData, 'Only the Facility Manager or Owner can reopen actions.')
     run(`UPDATE management_actions SET status = 'In progress', verification_status = NULL, verified_by = NULL, verified_at = NULL, completed_at = NULL, closed_at = NULL, updated_at = ? WHERE id = ?`, now, action.id)
     message = 'Action reopened and moved to In progress.'
   } else {
@@ -205,7 +205,7 @@ export async function completeAuditAction(formData: FormData) {
   }
   if (audit.ipc_audit_id) {
     const ipc = get<{ id: string; status: string }>('SELECT id, status FROM ipc_audits WHERE id = ?', audit.ipc_audit_id)
-    if (ipc && ipc.status !== 'Completed') fail(formData, 'Complete the IPC audit checklist (Card 5 within this audit) before completing the practice audit.')
+    if (ipc && ipc.status !== 'Completed') fail(formData, 'Complete the IPC audit checklist (Card 5 within this audit) before completing the facility audit.')
   }
   completeAudit(audit.id)
   logActivity(user.practiceId, user, `Completed quarterly audit ${audit.period_label}`, 'audit', audit.id)

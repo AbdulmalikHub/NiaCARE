@@ -4,8 +4,8 @@ export type Role = 'owner' | 'manager' | 'dentist' | 'coordinator' | 'front_offi
 export const PLATFORM_ROLE: Role = 'super_admin'
 
 export const ROLES: { id: Role; label: string; short: string; home: string; blurb: string }[] = [
-  { id: 'owner', label: 'Facility Owner', short: 'Owner', home: '/owner', blurb: 'Practice-wide intelligence & leadership' },
-  { id: 'manager', label: 'Practice Manager', short: 'Manager', home: '/manager', blurb: 'Operations, audits & management actions' },
+  { id: 'owner', label: 'Facility Owner', short: 'Owner', home: '/owner', blurb: 'Facility-wide intelligence & leadership' },
+  { id: 'manager', label: 'Facility Manager', short: 'Manager', home: '/manager', blurb: 'Operations, audits & management actions' },
   { id: 'dentist', label: 'Dentist / Clinician', short: 'Dentist', home: '/dentist', blurb: 'Treatment plans & clinical tasks' },
   { id: 'coordinator', label: 'Care Coordinator', short: 'Coordinator', home: '/coordinator', blurb: 'Patient follow-ups & booking' },
   { id: 'front_office', label: 'Front Office / Reception', short: 'Front Office', home: '/front-office', blurb: 'Appointments, reminders & recall' },
@@ -37,9 +37,10 @@ export const PERMISSIONS: { key: string; label: string; group: string }[] = [
   { key: 'experience.manage', label: 'Manage feedback and complaints', group: 'Patient experience' },
   { key: 'safety.view_all', label: 'View safety incidents and IPC findings', group: 'Safety & IPC' },
   { key: 'safety.manage', label: 'Report incidents, investigate and conduct IPC audits', group: 'Safety & IPC' },
-  { key: 'audit.conduct', label: 'Conduct quarterly practice audits', group: 'Management' },
+  { key: 'audit.conduct', label: 'Conduct quarterly facility audits', group: 'Management' },
   { key: 'actions.manage', label: 'Assign, verify and close management actions', group: 'Management' },
   { key: 'actions.approve', label: 'Approve and close management actions', group: 'Management' },
+  { key: 'finance.manage', label: 'Record patient payments and view revenue collections', group: 'Administration' },
   { key: 'billing.manage', label: 'Manage the facility subscription and billing', group: 'Administration' },
   { key: 'practice.manage', label: 'Manage practice and branches', group: 'Administration' },
   { key: 'users.manage', label: 'Manage users, roles and permissions', group: 'Administration' },
@@ -49,23 +50,23 @@ export const PERMISSIONS: { key: string; label: string; group: string }[] = [
 export const DEFAULT_ROLE_PERMISSIONS: Record<Role, string[]> = {
   owner: [
     'intelligence.view', 'reports.view', 'patients.manage', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
-    'specialised.manage', 'safety.view_all', 'actions.manage', 'actions.approve', 'billing.manage', 'practice.manage', 'users.manage', 'settings.manage',
+    'specialised.manage', 'safety.view_all', 'actions.manage', 'actions.approve', 'finance.manage', 'billing.manage', 'practice.manage', 'users.manage', 'settings.manage',
   ],
   manager: [
     'intelligence.view', 'reports.view', 'patients.manage', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
-    'specialised.manage', 'experience.manage', 'safety.view_all', 'audit.conduct', 'actions.manage', 'billing.manage',
+    'specialised.manage', 'experience.manage', 'safety.view_all', 'audit.conduct', 'actions.manage', 'finance.manage', 'billing.manage',
   ],
   dentist: ['patients.manage', 'treatment.manage', 'specialised.manage'],
   coordinator: ['patients.manage', 'followups.manage'],
-  front_office: ['patients.manage', 'appointments.manage', 'recalls.manage'],
+  front_office: ['patients.manage', 'appointments.manage', 'recalls.manage', 'finance.manage'],
   ipc: ['safety.manage'],
   super_admin: [],
 }
 
 /** Permissions added after the first release. Applied once to existing practices during migration. */
-export const LATE_PERMISSION_DEFAULTS = ['patients.manage', 'specialised.manage']
+export const LATE_PERMISSION_DEFAULTS = ['patients.manage', 'specialised.manage', 'finance.manage']
 
-export const PATIENT_PAYMENT_TYPES = ['Cash', 'Insurance — HMO', 'Insurance — NHIA', 'Corporate scheme'] as const
+export const PATIENT_PAYMENT_TYPES = ['Cash', 'M-Pesa', 'SHA / NHIF', 'Private insurance', 'Corporate scheme'] as const
 export const PATIENT_GENDERS = ['Female', 'Male'] as const
 
 export const BRACES_STAGES = [
@@ -109,6 +110,8 @@ export const ACTION_SOURCES = ['Intelligence insight', 'Quarterly audit', 'Compl
 export const ACTION_PRIORITIES = ['Low', 'Medium', 'High', 'Critical'] as const
 
 export const NOTIFICATION_LEVELS = ['INFORMATION', 'ATTENTION', 'WARNING', 'CRITICAL'] as const
+
+export const PAYMENT_METHODS = ['M-Pesa', 'Cash', 'Card', 'Bank transfer', 'Insurance', 'Corporate scheme'] as const
 
 export const MODULES = [
   { key: 'treatment', label: 'Treatment Performance', card: 'Card 1', hrefOwner: '/intelligence/treatment', hrefManager: '/intelligence/treatment' },

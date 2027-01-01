@@ -1,11 +1,10 @@
 import Link from 'next/link'
-import { allowedBranchIds, branchOptions, can, requireAnyPermission } from '@/lib/auth'
+import { can, getScope, requireAnyPermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
 import { getRules } from '@/lib/rules'
 import { fmtValue } from '@/lib/intelligence'
 import { addQuery, one, periodFrom, type SP } from '@/lib/params'
-import { FilterBar } from '@/components/filter-bar'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import { PRIORITIES } from '@/lib/constants'
@@ -27,10 +26,8 @@ export default async function TreatmentPlansPage({ searchParams }: { searchParam
   const sp = await searchParams
   const period = periodFrom(sp)
   const viewAll = can(user, 'treatment.view_all')
-  const allowed = allowedBranchIds(user)
-  const branches = branchOptions(user)
-  const branchFilter = one(sp, 'branch')
-  const branchIds = branchFilter && branchFilter !== 'all' && allowed.includes(branchFilter) ? [branchFilter] : allowed
+  const scope = await getScope(user)
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
   const filter = one(sp, 'filter') ?? ''
   const status = one(sp, 'status') ?? ''
   const q = (one(sp, 'q') ?? '').trim()
@@ -131,13 +128,10 @@ export default async function TreatmentPlansPage({ searchParams }: { searchParam
       </div>
 
       <div className="mb-4 flex flex-col gap-3">
-        <FilterBar
-          branches={branches}
-          branchId={branchFilter && branchFilter !== 'all' ? branchFilter : null}
-          period={period}
-          path={basePath}
-          hidden={{ filter: filter || undefined, status: status || undefined, q: q || undefined, clinician: clinicianFilter || undefined }}
-        />
+        <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+          <span className="rounded-full bg-surface px-2.5 py-1 text-foreground">{period.label}</span>
+          <span>The facility comes from the sidebar and the period from the Facility Owner&apos;s dashboard.</span>
+        </p>
         <div className="flex flex-wrap items-center gap-1.5">
           {tabs.map((tab) => {
             const active = tab.href === addQuery(basePath, sp, { filter: filter || undefined, status: filter ? undefined : status || undefined })
@@ -178,7 +172,7 @@ export default async function TreatmentPlansPage({ searchParams }: { searchParam
             <table className="tbl min-w-[900px]">
               <thead>
                 <tr>
-                  <th>Patient</th><th>Plan date</th><th>Treatment</th><th>Value</th><th>Priority</th><th>Status</th><th>Next step</th><th>Clinician</th><th>Branch</th><th />
+                  <th>Patient</th><th>Plan date</th><th>Treatment</th><th>Value</th><th>Priority</th><th>Status</th><th>Next step</th><th>Clinician</th><th>Facility</th><th />
                 </tr>
               </thead>
               <tbody>

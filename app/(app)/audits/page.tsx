@@ -27,8 +27,8 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <PageHeader
-        title="Quarterly Practice Audits"
-        description="Each quarter NIA Quality Care opens a practice audit covering the five intelligence cards. The Practice Manager samples existing records against configurable criteria, records findings and generates corrective actions."
+        title="Quarterly Facility Audits"
+        description="Each quarter NIA Quality Care opens a facility audit covering the five intelligence cards. The Facility Manager samples existing records against configurable criteria, records findings and generates corrective actions."
         actions={current && canConduct ? <Link href={`/audits/${current.id}`} className={btn.primary}>{current.status === 'Scheduled' && (current.summary?.samples ?? 0) === 0 ? 'Start' : 'Continue'} {current.period_label} audit</Link> : null}
       />
       <Flash sp={sp} />

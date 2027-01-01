@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { Lock, LogOut, Wallet } from 'lucide-react'
 import { canManageBilling, isPlatformAdmin, requireUser } from '@/lib/auth'
 import { ensureApp } from '@/lib/seed'
-import { fmtUsd, getSubscription, GRACE_PERIOD_DAYS, MPESA_CONFIG } from '@/lib/billing'
+import { fmtKes, getSubscription, GRACE_PERIOD_DAYS, MPESA_CONFIG } from '@/lib/billing'
 import { fmtDate } from '@/lib/dates'
 import { roleHome, roleLabel } from '@/lib/constants'
 import { signOutAction } from '@/app/actions/auth'
@@ -23,7 +23,7 @@ export default async function LockedPage() {
   if (!sub || sub.status !== 'locked') redirect(roleHome(user.role))
 
   const canRenew = canManageBilling(user)
-  const amountLabel = fmtUsd(sub.monthlyFeeUsd)
+  const amountLabel = fmtKes(sub.monthlyFeeKes)
 
   return (
     <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[260px_1fr]">
@@ -115,7 +115,7 @@ export default async function LockedPage() {
           ) : (
             <div className="mt-6 rounded-xl border border-dashed border-border-strong bg-card px-4 py-4 text-left">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Only your Facility Owner or Practice Manager can renew this subscription. Please contact them directly, or reach our billing team at{' '}
+                Only your Facility Owner or Facility Manager can renew this subscription. Please contact them directly, or reach our billing team at{' '}
                 <span className="font-semibold text-foreground">{MPESA_CONFIG.supportEmail}</span> /{' '}
                 <span className="font-semibold text-foreground">{MPESA_CONFIG.supportPhone}</span>.
               </p>

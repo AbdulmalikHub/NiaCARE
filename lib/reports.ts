@@ -57,7 +57,7 @@ const NOTES: Record<string, string[]> = {
   recall: [
     'Recall completion rate = recalls due in the period with status Completed ÷ all recalls due in the period.',
     'Recall conversion rate = recalls due in the period that were booked or completed ÷ all recalls due in the period.',
-    'Overdue recalls = recalls past their due date with status Due, Contacted or Overdue. Recalls overdue beyond the configured escalation threshold are escalated to the Practice Manager.',
+    'Overdue recalls = recalls past their due date with status Due, Contacted or Overdue. Recalls overdue beyond the configured escalation threshold are escalated to the Facility Manager.',
   ],
   experience: [
     'Positive feedback rate = positive feedback responses ÷ all feedback responses received in the period.',
@@ -70,12 +70,12 @@ const NOTES: Record<string, string[]> = {
     'Open IPC findings are non-compliant or partially compliant items without a completed or closed corrective action. Overdue corrective actions are past their due date.',
   ],
   actions: [
-    'Actions follow: assigned → in progress → pending verification → completed → closed. The responsible person marks completion with evidence; the Practice Manager verifies; the Facility Owner closes.',
+    'Actions follow: assigned → in progress → pending verification → completed → closed. The responsible person marks completion with evidence; the Facility Manager verifies; the Facility Owner closes.',
     'Overdue actions are past their due date and not completed or closed. Corrective actions overdue past the escalation threshold are escalated to the Facility Owner.',
   ],
   audits: [
-    'Each quarter a practice audit is created automatically covering the five intelligence cards.',
-    'For cards 1–4 the Practice Manager samples existing records and assesses each against configurable criteria (followed / not followed / not applicable). Card 5 is the quarterly IPC checklist.',
+    'Each quarter a facility audit is created automatically covering the five intelligence cards.',
+    'For cards 1–4 the Facility Manager samples existing records and assesses each against configurable criteria (followed / not followed / not applicable). Card 5 is the quarterly IPC checklist.',
     'Non-compliant samples create findings; corrective actions generated from findings are tracked to closure.',
   ],
   practice: [
@@ -201,7 +201,7 @@ export function buildReport(input: { key: ReportKey; practiceId: string; branchI
     const last = completed[0]
     const prevCompleted = completed[1]
     return {
-      key, title: 'Quarterly Audits report', description: 'Quarterly practice audits covering the five intelligence cards, with sample results, findings and corrective actions.',
+      key, title: 'Quarterly Audits report', description: 'Quarterly facility audits covering the five intelligence cards, with sample results, findings and corrective actions.',
       periodLabel: period.label, previousLabel: prev.label, branchLabel, generatedAt: fmtDateTime(new Date().toISOString()), generatedBy,
       kpis: [
         { label: 'Audits on record', current: String(audits.length), previous: String(audits.length), target: '—', status: '—' },

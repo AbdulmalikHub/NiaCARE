@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, KeyRound } from 'lucide-react'
 import { requirePlatformAdmin } from '@/lib/auth'
 import { all, get } from '@/lib/db'
-import { fmtUsd, getFacility, subscriptionLabel } from '@/lib/billing'
+import { fmtKes, getFacility, subscriptionLabel } from '@/lib/billing'
 import { fmtDate } from '@/lib/dates'
 import { fmtValue } from '@/lib/intelligence'
 import { roleLabel } from '@/lib/constants'
@@ -223,7 +223,7 @@ export default async function FacilityDetailPage({ params, searchParams }: { par
           <>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard label="Subscription status" value={<Badge tone={subscriptionTone(sub.status)} dot className="!px-3 !py-1 !text-sm">{subscriptionLabel(sub.status)}</Badge>} foot={sub.status === 'active' ? `Next payment in ${sub.daysUntilDue} day${sub.daysUntilDue === 1 ? '' : 's'}` : sub.status === 'grace' ? `${sub.graceDaysRemaining} grace day${sub.graceDaysRemaining === 1 ? '' : 's'} remaining` : `${sub.daysOverdue} day${sub.daysOverdue === 1 ? '' : 's'} overdue`} />
-              <StatCard label="Monthly fee" value={fmtUsd(sub.monthlyFeeUsd)} foot="Billed every 30 days" />
+              <StatCard label="Monthly fee" value={fmtKes(sub.monthlyFeeKes)} foot="Billed every 30 days" />
               <StatCard label="Next due" value={fmtDate(sub.nextDueDate)} accent={sub.status === 'active' ? 'default' : 'critical'} foot={`Cycle started ${fmtDate(sub.cycleStart)}`} />
               <StatCard label="Days overdue" value={sub.daysOverdue} accent={sub.daysOverdue > 0 ? 'critical' : 'default'} foot={sub.graceStartedAt ? `Grace started ${fmtDate(sub.graceStartedAt)}` : 'No payment overdue'} />
             </div>
@@ -235,7 +235,7 @@ export default async function FacilityDetailPage({ params, searchParams }: { par
                   Use this if the facility paid offline (bank transfer, cheque, cash) and you need to renew their access yourself.
                 </p>
               </div>
-              <RecordPaymentButton facilityId={facility.id} facilityName={facility.name} amountLabel={fmtUsd(sub.monthlyFeeUsd)} />
+              <RecordPaymentButton facilityId={facility.id} facilityName={facility.name} amountLabel={fmtKes(sub.monthlyFeeKes)} />
             </Card>
 
             <Card className="mt-4 overflow-hidden">
@@ -251,7 +251,7 @@ export default async function FacilityDetailPage({ params, searchParams }: { par
                         <tr key={payment.id}>
                           <td className="whitespace-nowrap font-semibold text-foreground">{fmtDate(payment.paid_at)}</td>
                           <td className="whitespace-nowrap text-muted-foreground">{fmtDate(payment.cycle_start)} – {fmtDate(payment.cycle_end)}</td>
-                          <td className="font-semibold tnum">{fmtUsd(payment.amount_usd)}</td>
+                          <td className="font-semibold tnum">{fmtKes(payment.amount_kes)}</td>
                           <td>{payment.method}</td>
                           <td className="font-mono text-xs text-muted-foreground">{payment.reference ?? '—'}</td>
                           <td className="text-muted-foreground">{payment.confirmed_by_name ?? '—'}</td>

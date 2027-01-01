@@ -1,13 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { branchOptions, resolveScope, requirePermission } from '@/lib/auth'
+import { getScope, requirePermission } from '@/lib/auth'
 import { computeAllModules, fmtValue, type Insight } from '@/lib/intelligence'
 import { MODULES, type ModuleKey } from '@/lib/constants'
 import { all, get, inClause } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
-import { addQuery, one, periodFrom, type SP } from '@/lib/params'
+import { addQuery, periodFrom, type SP } from '@/lib/params'
 import { shiftPeriod } from '@/lib/period'
-import { FilterBar } from '@/components/filter-bar'
 import { BreakdownBars, TrendChart } from '@/components/charts'
 import {
   Badge, Card, ExceptionList, InsightList, KpiTile, PageHeader, SectionTitle, StatusPill, TableShell, btn, statusBadgeTone,
@@ -33,8 +32,7 @@ export default async function IntelligenceModulePage({ params, searchParams }: {
   const user = await requirePermission('intelligence.view')
   const sp = await searchParams
   const period = periodFrom(sp)
-  const scope = resolveScope(user, one(sp, 'branch'))
-  const branches = branchOptions(user)
+  const scope = await getScope(user)
 
   const modules = computeAllModules({ practiceId: user.practiceId, branchIds: scope.branchIds }, period, { trendCount: 6 })
   const result = modules[key]
@@ -122,9 +120,10 @@ export default async function IntelligenceModulePage({ params, searchParams }: {
         }
       />
 
-      <div className="mb-6">
-        <FilterBar branches={branches} branchId={scope.branchId} period={period} path={`/intelligence/${key}`} />
-      </div>
+      <p className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+        <span className="rounded-full bg-surface px-2.5 py-1 text-foreground">{period.label}</span>
+        <span>Period is set on the Facility Owner&apos;s dashboard. The sidebar facility selector decides which facility these figures describe.</span>
+      </p>
 
       <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Key performance indicators">
         {result.kpis.map((k) => (

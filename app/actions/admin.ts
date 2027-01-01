@@ -98,44 +98,6 @@ export async function updateRolePermissions(formData: FormData) {
   succeed(formData, `Permissions updated for ${ROLES.find((r) => r.id === role)?.label}.`)
 }
 
-/* -------------------------------------------------------- PRACTICE & BRANCH */
-
-export async function savePractice(formData: FormData) {
-  const user = await guard('practice.manage', formData)
-  const name = text(formData, 'name')
-  if (name.length < 3) fail(formData, 'Enter the practice name.')
-  const email = text(formData, 'email')
-  if (email && !isEmail(email)) fail(formData, 'Enter a valid practice email or leave it blank.')
-  run('UPDATE practices SET name = ?, email = ?, phone = ?, address = ? WHERE id = ?', name, email || null, text(formData, 'phone') || null, text(formData, 'address') || null, user.practiceId)
-  logActivity(user.practiceId, user, 'Updated practice details', 'practice', user.practiceId, name)
-  succeed(formData, 'Practice details saved.')
-}
-
-export async function saveBranch(formData: FormData) {
-  const user = await guard('practice.manage', formData)
-  const name = text(formData, 'name')
-  const code = text(formData, 'code').toUpperCase().replace(/[^A-Z0-9-]/g, '')
-  if (name.length < 2) fail(formData, 'Enter the branch name.')
-  if (code.length < 2) fail(formData, 'Enter a branch code of at least 2 characters (letters, numbers and dashes).')
-  const branchId = text(formData, 'branch_id')
-  const duplicate = get<{ id: string }>('SELECT id FROM branches WHERE practice_id = ? AND code = ? AND id <> ?', user.practiceId, code, branchId || '')
-  if (duplicate) fail(formData, 'That branch code is already in use.')
-  if (branchId) {
-    const exists = get<{ id: string }>('SELECT id FROM branches WHERE id = ? AND practice_id = ?', branchId, user.practiceId)
-    if (!exists) fail(formData, 'Branch not found.')
-    const active = formData.get('is_active') ? 1 : 0
-    const activeCount = get<{ c: number }>('SELECT COUNT(*) AS c FROM branches WHERE practice_id = ? AND is_active = 1', user.practiceId)?.c ?? 0
-    if (!active && activeCount <= 1) fail(formData, 'A practice must keep at least one active branch.')
-    run('UPDATE branches SET name = ?, code = ?, address = ?, phone = ?, is_active = ? WHERE id = ?', name, code, text(formData, 'address') || null, text(formData, 'phone') || null, active, branchId)
-    logActivity(user.practiceId, user, 'Updated branch', 'branch', branchId, name)
-    succeed(formData, `${name} saved.`)
-  }
-  const id = newId('br')
-  run('INSERT INTO branches (id, practice_id, name, code, address, phone, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)', id, user.practiceId, name, code, text(formData, 'address') || null, text(formData, 'phone') || null, nowISO())
-  logActivity(user.practiceId, user, 'Created branch', 'branch', id, name)
-  succeed(formData, `${name} added.`)
-}
-
 /* ---------------------------------------------------------------- SETTINGS */
 
 export async function saveRule(formData: FormData) {

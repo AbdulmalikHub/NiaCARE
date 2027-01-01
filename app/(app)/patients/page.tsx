@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { allowedBranchIds, branchOptions, requirePermission } from '@/lib/auth'
+import { branchOptions, getScope, requirePermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { fmtDate } from '@/lib/dates'
 import { fmtValue } from '@/lib/intelligence'
@@ -35,11 +35,9 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams
   const q = (one(sp, 'q') ?? '').trim()
   const payment = one(sp, 'payment') ?? 'all'
-  const branchParam = one(sp, 'branch')
-  const allowed = allowedBranchIds(user)
+  const scope = await getScope(user)
   const branches = branchOptions(user)
-  const branchIds = branchParam && branchParam !== 'all' && allowed.includes(branchParam) ? [branchParam] : allowed
-  if (branchIds.length === 0) branchIds.push('__none__')
+  const branchIds = scope.branchIds.length ? scope.branchIds : ['__none__']
 
   const baseWhere: string[] = ['p.practice_id = ?', `(p.home_branch_id IN (${branchIds.map(() => '?').join(', ')}) OR p.home_branch_id IS NULL)`]
   const baseParams: string[] = [user.practiceId, ...branchIds]
@@ -77,7 +75,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
 
   const linkFor = (next: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
-    const merged = { q: q || undefined, payment: payment !== 'all' ? payment : undefined, branch: branchParam || undefined, ...next }
+    const merged = { q: q || undefined, payment: payment !== 'all' ? payment : undefined, ...next }
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v)
     const qs = p.toString()
     return qs ? `/patients?${qs}` : '/patients'
@@ -88,7 +86,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         eyebrow="Patient Journey"
         title="Patients"
-        description={`${summary.total} patient${summary.total === 1 ? '' : 's'} registered${branches.length > 1 ? ' across your branches' : ''}. Open a record to follow every treatment plan from presentation to completion, with appointments and follow-ups in one place.`}
+        description={`${summary.total} patient${summary.total === 1 ? '' : 's'} registered${branches.length > 1 ? ' across your facilities' : ''}. Open a record to follow every treatment plan from presentation to completion, with appointments and follow-ups in one place.`}
         actions={<PatientDialog mode="create" branches={branches} triggerLabel="New patient" />}
       />
       <Flash sp={sp} />
@@ -119,19 +117,9 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
           <form method="get" action="/patients" className="flex flex-wrap items-center gap-2">
-            {branchParam ? <input type="hidden" name="branch" value={branchParam} /> : null}
             {payment !== 'all' ? <input type="hidden" name="payment" value={payment} /> : null}
             <label htmlFor="patient-q" className="sr-only">Search patients</label>
             <input id="patient-q" name="q" defaultValue={q} placeholder="Search name, number or phone" className="field !w-64" />
-            {branches.length > 1 ? (
-              <>
-                <label htmlFor="patient-branch" className="sr-only">Branch</label>
-                <select id="patient-branch" name="branch" defaultValue={branchParam ?? 'all'} className="field !w-auto">
-                  <option value="all">All branches</option>
-                  {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </>
-            ) : null}
             <button type="submit" className={btn.secondary}>Search</button>
           </form>
           <nav className="flex items-center gap-1 rounded-full bg-surface p-1" aria-label="Filter by payment type">
