@@ -15,7 +15,7 @@ export default async function PlatformRevenuePage() {
       <PageHeader
         eyebrow="Platform Console"
         title="Revenue &amp; Targets"
-        description="Subscription revenue performance across the NiaCare network, tracked against the expected monthly and annual targets."
+        description="Subscription revenue performance across the NIA Quality Care network, tracked against the expected monthly and annual targets."
       />
 
       <section className="mb-8">

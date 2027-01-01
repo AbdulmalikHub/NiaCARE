@@ -9,6 +9,7 @@ import { FilterBar } from '@/components/filter-bar'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, TableShell, btn, statusBadgeTone } from '@/components/ui'
 import { PRIORITIES } from '@/lib/constants'
+import { patientIdByRef } from '@/lib/patients'
 
 const FILTERS = [
   { id: '', label: 'All plans' },
@@ -89,6 +90,7 @@ export default async function TreatmentPlansPage({ searchParams }: { searchParam
     ...inClause('branch_id', branchIds).params, ...(viewAll ? [] : [user.id]),
   ) ?? { pending: 0, unscheduled: 0, overdue_pending: 0, overdue_unscheduled: 0, stalled: 0 }
 
+  const patientIds = patientIdByRef(user.practiceId, plans.map((p) => p.patient_ref))
   const clinicians = all<{ id: string; full_name: string }>(`SELECT id, full_name FROM users WHERE practice_id = ? AND role = 'dentist' AND is_active = 1 ORDER BY full_name`, user.practiceId)
   const basePath = '/treatment-plans'
   const tabs = FILTERS.map((f) => ({
@@ -182,7 +184,7 @@ export default async function TreatmentPlansPage({ searchParams }: { searchParam
               <tbody>
                 {plans.map((p) => (
                   <tr key={p.id}>
-                    <td className="font-mono text-xs font-semibold">{p.patient_ref}</td>
+                    <td>{patientIds.get(p.patient_ref) ? <Link href={`/patients/${patientIds.get(p.patient_ref)}`} className="font-mono text-xs font-semibold text-primary hover:underline">{p.patient_ref}</Link> : <span className="font-mono text-xs font-semibold">{p.patient_ref}</span>}</td>
                     <td className="whitespace-nowrap">{fmtDate(p.plan_date)}</td>
                     <td>{p.category}</td>
                     <td className="whitespace-nowrap tnum">{fmtValue(p.value)}</td>

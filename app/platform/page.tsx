@@ -16,7 +16,7 @@ export default async function PlatformOverviewPage() {
       <PageHeader
         eyebrow="Platform Console"
         title="Platform Overview"
-        description="Cross-facility metrics across every NiaCare deployment — onboarded facilities, subscription health and collected revenue."
+        description="Cross-facility metrics across every NIA Quality Care deployment — onboarded facilities, subscription health and collected revenue."
         actions={
           <Link href="/platform/onboard" className={btn.primary}>
             <PlusCircle className="size-4" /> Onboard Facility
@@ -25,7 +25,7 @@ export default async function PlatformOverviewPage() {
       />
 
       <section className="mb-8">
-        <SectionTitle title="Facility network" description="Every facility onboarded onto NiaCare, regardless of plan status." className="mb-4" />
+        <SectionTitle title="Facility network" description="Every facility onboarded onto NIA Quality Care, regardless of plan status." className="mb-4" />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Hospitals onboarded" value={revenue.facilityCount} foot="Facilities on the platform" />
           <StatCard label="Active facilities" value={revenue.activeFacilityCount} tone="good" foot={<FootDot tone="good">Paying &amp; operational</FootDot>} />

@@ -13,12 +13,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <main className="min-h-screen bg-surface lg:grid lg:grid-cols-[1.02fr_1fr]">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-white lg:flex">
         <div className="flex items-center gap-3.5">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white p-2.5">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white p-2">
             <Image src="/nia-mark.webp" alt="" width={56} height={56} priority className="size-full object-contain" />
           </span>
           <div>
-            <p className="text-xl font-extrabold leading-tight tracking-tight">NiaCare</p>
-            <p className="text-xs font-medium text-white/60">Dental Practice Operations &amp; Intelligence</p>
+            <p className="text-xl font-extrabold leading-tight tracking-tight">NIA Quality Care</p>
+            <p className="text-xs font-medium text-white/60">Dental Facility Management System</p>
           </div>
         </div>
         <div className="max-w-lg">
@@ -40,16 +40,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       </section>
       <section className="flex min-h-screen items-center justify-center px-5 py-10 md:px-10">
         <div className="w-full max-w-md">
-          <h1 className="sr-only lg:hidden">NiaCare — dental practice operations &amp; intelligence</h1>
-          <div className="mb-6 flex justify-center lg:mb-7 lg:justify-start">
-            <Image
-              src="/nia-logo.webp"
-              alt="NIA Quality Care"
-              width={112}
-              height={112}
-              priority
-              className="size-24 object-contain lg:size-28"
-            />
+          <h1 className="sr-only lg:hidden">NIA Quality Care — Dental Facility Management System</h1>
+          <div className="mb-7 flex justify-center lg:justify-start">
+            <span className="inline-flex rounded-2xl bg-white px-4 py-3 ring-1 ring-border">
+              <Image src="/nia-logo.webp" alt="NIA Quality Care" width={746} height={311} priority className="h-auto w-44 sm:w-48" />
+            </span>
           </div>
           {children}
         </div>

@@ -15,7 +15,7 @@ export default async function PlatformFacilitiesPage() {
       <PageHeader
         eyebrow="Platform Console"
         title="Facilities"
-        description={`${facilities.length} facilit${facilities.length === 1 ? 'y' : 'ies'} onboarded onto NiaCare. Open a facility to review its team, patient records and subscription.`}
+        description={`${facilities.length} facilit${facilities.length === 1 ? 'y' : 'ies'} onboarded onto NIA Quality Care. Open a facility to review its team, patient records and subscription.`}
         actions={
           <Link href="/platform/onboard" className={btn.primary}>
             <PlusCircle className="size-4" /> Onboard Facility

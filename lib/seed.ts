@@ -10,6 +10,7 @@ import { DEFAULT_AUDIT_CRITERIA, DEFAULT_IPC_ITEMS, DEFAULT_KPI_TARGETS, DEFAULT
 import { hashPassword } from './auth'
 import { runEngine } from './engine'
 import { seedPlatformLayer } from './platform-seed'
+import { applyLatePermissionDefaults, backfillPatientDemographics, generateDemographics, seedDemoSpecialisedCases } from './patient-seed'
 
 export const DEMO_PASSWORD = 'NiaCare#2026'
 export const DEMO_PRACTICE_CODE = 'NCG-DEMO'
@@ -137,7 +138,10 @@ export function seedDemo() {
     for (const ref of patientRefs) {
       const branch = branchFor(randInt(0, 1))
       patients.push({ ref, branch })
-      insert('patients', { id: newId('pat'), practice_id: practiceId, reference: ref, home_branch_id: branch, created_at: stamp(randInt(60, 420)) })
+      insert('patients', {
+        id: newId('pat'), practice_id: practiceId, reference: ref, ...generateDemographics(`demo:${ref}`),
+        home_branch_id: branch, created_at: stamp(randInt(60, 420)),
+      })
     }
     const patientAt = (branch: string) => {
       const options = patients.filter((p) => p.branch === branch)
@@ -738,8 +742,12 @@ export function ensureApp() {
     }
     globalThis.__niacareSeeded = true
   }
-  // Idempotent platform layer; has its own per-process guard so it runs once after each reload.
+  // Idempotent platform layer; it runs once after each reload.
   seedPlatformLayer()
+  // Idempotent, each guarded by its own app_meta flag so it runs once per database.
+  applyLatePermissionDefaults()
+  backfillPatientDemographics()
+  seedDemoSpecialisedCases()
 }
 
 export function nowStamp() {

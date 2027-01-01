@@ -4,6 +4,7 @@ import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
 import { getRules } from '@/lib/rules'
 import { addQuery, one, periodFrom, type SP } from '@/lib/params'
+import { patientIdByRef } from '@/lib/patients'
 import { createAppointment, sendAppointmentReminder, updateAppointmentStatus } from '@/app/actions/ops'
 import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
@@ -83,6 +84,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
          AND status IN ('Presented','Accepted','Partially accepted','Deferred') ORDER BY plan_date DESC LIMIT 80`, user.practiceId, ...inClause('branch_id', branchIds).params,
       )
     : []
+  const patientIds = patientIdByRef(user.practiceId, rows.map((r) => r.patient_ref))
   const dentists = all<{ id: string; full_name: string }>(`SELECT id, full_name FROM users WHERE practice_id = ? AND role = 'dentist' AND is_active = 1 ORDER BY full_name`, user.practiceId)
   const tabs = VIEWS.map((v) => ({ href: addQuery('/appointments', sp, { view: v.id }), label: v.label }))
 
@@ -194,7 +196,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-bold">{a.patient_ref}</span>
+                        {patientIds.get(a.patient_ref) ? <Link href={`/patients/${patientIds.get(a.patient_ref)}`} className="font-mono text-sm font-bold text-primary hover:underline">{a.patient_ref}</Link> : <span className="font-mono text-sm font-bold">{a.patient_ref}</span>}
                         <Badge tone={statusBadgeTone(a.status)}>{a.status}</Badge>
                         <span className="text-sm font-semibold text-foreground">{fmtDate(a.scheduled_date)} · {a.scheduled_time}</span>
                       </div>

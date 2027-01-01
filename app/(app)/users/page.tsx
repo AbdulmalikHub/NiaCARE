@@ -4,11 +4,16 @@ import { requirePermission } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
 import { PERMISSIONS, ROLES, roleLabel } from '@/lib/constants'
-import { createResetLink, inviteUser, revokeInvitation, toggleUserActive, updateRolePermissions } from '@/app/actions/admin'
+import { createResetLink, revokeInvitation, toggleUserActive, updateRolePermissions } from '@/app/actions/admin'
+import { AddStaffDialog } from '@/components/add-staff-dialog'
 import { SubmitButton, CopyButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, PageHeader, SectionTitle, TableShell, btn } from '@/components/ui'
 import { one, type SP } from '@/lib/params'
+
+function initials(name: string) {
+  return name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('')
+}
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('users.manage')
@@ -24,10 +29,22 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
      FROM users u WHERE u.practice_id = ? ORDER BY u.is_active DESC, CASE u.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, u.created_at`, user.practiceId,
   )
   const branches = all<{ id: string; name: string }>('SELECT id, name FROM branches WHERE practice_id = ? AND is_active = 1 ORDER BY created_at, name', user.practiceId)
-  const invitations = all<{ id: string; email: string; full_name: string; role: string; token: string; status: string; expires_at: string; created_at: string; inviter: string | null }>(
-    `SELECT i.id, i.email, i.full_name, i.role, i.token, i.status, i.expires_at, i.created_at, u.full_name AS inviter FROM invitations i LEFT JOIN users u ON u.id = i.created_by
+  const invitations = all<{ id: string; email: string; full_name: string; role: string; token: string; status: string; expires_at: string; created_at: string; inviter: string | null; branch_ids: string }>(
+    `SELECT i.id, i.email, i.full_name, i.role, i.token, i.status, i.expires_at, i.created_at, i.branch_ids, u.full_name AS inviter FROM invitations i LEFT JOIN users u ON u.id = i.created_by
      WHERE i.practice_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC`, user.practiceId,
   )
+  const invitationByEmail = new Map(invitations.map((i) => [i.email.toLowerCase(), i]))
+  const branchName = new Map(branches.map((b) => [b.id, b.name]))
+  const invitedOnly = invitations.filter((i) => !users.some((u) => u.email.toLowerCase() === i.email.toLowerCase()))
+  const branchNamesFor = (json: string) => {
+    try {
+      const ids = JSON.parse(json) as string[]
+      const names = ids.map((id) => branchName.get(id)).filter(Boolean)
+      return names.length ? names.join(', ') : 'All branches'
+    } catch {
+      return 'All branches'
+    }
+  }
   const rolePerms = all<{ role: string; permission: string }>('SELECT role, permission FROM role_permissions WHERE practice_id = ? AND allowed = 1', user.practiceId)
   const permByRole = new Map<string, Set<string>>()
   for (const rp of rolePerms) {
@@ -42,22 +59,25 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const inviteToken = one(sp, 'invite')
   const resetToken = one(sp, 'reset')
   const groups = Array.from(new Set(PERMISSIONS.map((p) => p.group)))
+  const activeCount = users.filter((u) => u.is_active).length
 
   return (
     <div>
       <PageHeader
-        title="Users & Roles"
-        description="Invite team members, assign roles and branches, activate or deactivate accounts, reset access and review what each role can do. Every action is recorded in the activity log."
+        eyebrow="Administration"
+        title="Team & Roles"
+        description={`${activeCount} active staff member${activeCount === 1 ? '' : 's'} of ${users.length} account${users.length === 1 ? '' : 's'}. Add staff, assign their role and branches, deliver the one-time account creation link, and control what each role can see and do.`}
+        actions={<AddStaffDialog branches={branches} />}
       />
       <Flash sp={sp} />
 
       {inviteToken ? (
         <Card className="mb-4 border-success/30 bg-success-bg/50 p-4">
-          <p className="text-sm font-bold text-foreground">Invitation created — share this activation link</p>
-          <p className="mt-1 text-xs text-muted-foreground">Email delivery is not configured in this environment, so copy the link and send it to the team member through your usual channel. It expires in 7 days and can be used once.</p>
+          <p className="text-sm font-bold text-foreground">Staff member added — share their account creation link</p>
+          <p className="mt-1 text-xs text-muted-foreground">The link appears in the team table below. It expires in 7 days and can be used once; the staff member sets their own password when they open it.</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <code className="break-all rounded-lg bg-card px-3 py-1.5 text-xs ring-1 ring-border">{`${base}/activate?token=${inviteToken}`}</code>
-            <CopyButton value={`${base}/activate?token=${inviteToken}`} label="Copy activation link" />
+            <CopyButton value={`${base}/activate?token=${inviteToken}`} label="Copy link" />
           </div>
         </Card>
       ) : null}
@@ -72,21 +92,98 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </Card>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="p-5 xl:col-span-2">
-          <SectionTitle title="Team members" description={`${users.filter((u) => u.is_active).length} active of ${users.length} accounts.`} />
-          <TableShell className="mt-3 border-0">
-            <table className="tbl min-w-[760px]">
-              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Branches</th><th>Last sign-in</th><th>Status</th><th /></tr></thead>
-              <tbody>
-                {users.map((u) => (
+      <Card className="overflow-hidden">
+        <div className="px-5 pt-5">
+          <SectionTitle title="Staff members" description="Roles decide what a person can see and do; branches decide which location’s records they work on." />
+        </div>
+        <TableShell className="mt-4 rounded-none border-x-0 border-b-0">
+          <table className="tbl min-w-[980px]">
+            <thead>
+              <tr>
+                <th>Staff member</th><th>Role</th><th>Branches</th><th>Account link</th><th>Status</th><th><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {invitedOnly.map((i) => {
+                const link = `${base}/activate?token=${i.token}`
+                const mailto = `mailto:${i.email}?subject=${encodeURIComponent('Create your NIA Quality Care account')}&body=${encodeURIComponent(`Open this link to create your account and choose your password:\n\n${link}\n\nThe link expires on ${fmtDate(i.expires_at)}.`)}`
+                return (
+                  <tr key={i.id}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-bold text-muted-foreground">{initials(i.full_name)}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground">{i.full_name}</p>
+                          <p className="truncate text-xs text-muted-foreground">{i.email} · invited {fmtDate(i.created_at)}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td><Badge tone="primary">{roleLabel(i.role)}</Badge></td>
+                    <td className="text-xs">{branchNamesFor(i.branch_ids)}</td>
+                    <td>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone="warning">Pending</Badge>
+                        <CopyButton value={link} label="Copy link" />
+                        <a href={mailto} className={`${btn.secondary} ${btn.sm}`}>Send link</a>
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted-foreground">Expires {fmtDate(i.expires_at)}</p>
+                    </td>
+                    <td>
+                      <Badge tone="neutral">Invited</Badge>
+                      <p className="mt-1 text-[11px] text-muted-foreground">Account not created yet</p>
+                    </td>
+                    <td>
+                      <form action={revokeInvitation}>
+                        <input type="hidden" name="invitation_id" value={i.id} />
+                        <input type="hidden" name="returnTo" value="/users" />
+                        <SubmitButton variant="ghost" className="!px-2 !py-0.5 !text-[11px]" pendingLabel="…">Revoke</SubmitButton>
+                      </form>
+                    </td>
+                  </tr>
+                )
+              })}
+              {users.map((u) => {
+                const invite = invitationByEmail.get(u.email.toLowerCase())
+                const link = invite ? `${base}/activate?token=${invite.token}` : ''
+                const mailto = invite
+                  ? `mailto:${u.email}?subject=${encodeURIComponent('Create your NIA Quality Care account')}&body=${encodeURIComponent(`Open this link to create your account and choose your password:\n\n${link}\n\nThe link expires on ${fmtDate(invite.expires_at)}.`)}`
+                  : ''
+                return (
                   <tr key={u.id}>
-                    <td className="font-semibold">{u.full_name}{u.id === user.id ? <span className="ml-1 text-xs font-normal text-muted-foreground">(you)</span> : null}</td>
-                    <td className="text-xs">{u.email}</td>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{initials(u.full_name)}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground">
+                            {u.full_name}
+                            {u.id === user.id ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span> : null}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">{u.email}{u.title ? ` · ${u.title}` : ''}</p>
+                        </div>
+                      </div>
+                    </td>
                     <td><Badge tone="primary">{roleLabel(u.role)}</Badge></td>
                     <td className="text-xs">{u.branches ?? 'All branches'}</td>
-                    <td className="whitespace-nowrap text-xs text-muted-foreground">{u.last_login_at ? fmtDate(u.last_login_at) : 'Never'}</td>
-                    <td><Badge tone={u.is_active ? 'good' : 'neutral'}>{u.is_active ? 'Active' : 'Deactivated'}</Badge></td>
+                    <td>
+                      {invite ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone="warning">Pending</Badge>
+                          <CopyButton value={link} label="Copy link" />
+                          <a href={mailto} className={`${btn.secondary} ${btn.sm}`}>Send link</a>
+                          <form action={revokeInvitation}>
+                            <input type="hidden" name="invitation_id" value={invite.id} />
+                            <input type="hidden" name="returnTo" value="/users" />
+                            <SubmitButton variant="ghost" className="!px-2 !py-1 !text-xs" pendingLabel="…">Revoke</SubmitButton>
+                          </form>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Active account</span>
+                      )}
+                    </td>
+                    <td>
+                      <Badge tone={u.is_active ? 'good' : 'neutral'}>{u.is_active ? 'Active' : 'Deactivated'}</Badge>
+                      <p className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">{u.last_login_at ? `Last sign-in ${fmtDate(u.last_login_at)}` : 'Never signed in'}</p>
+                    </td>
                     <td>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {u.is_active ? (
@@ -106,60 +203,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableShell>
-        </Card>
-
-        <Card className="p-5">
-          <SectionTitle title="Invite a team member" description="The invitation creates an account when the link is opened. Roles decide what the person can see and do." />
-          <form action={inviteUser} className="mt-3 flex flex-col gap-3">
-            <div><label htmlFor="inv-name" className="label">Full name</label><input id="inv-name" name="full_name" required className="field" placeholder="Dr. Ada Nwosu" /></div>
-            <div><label htmlFor="inv-email" className="label">Work email</label><input id="inv-email" type="email" name="email" required className="field" placeholder="name@practice.com" /></div>
-            <div>
-              <label htmlFor="inv-role" className="label">Role</label>
-              <select id="inv-role" name="role" required className="field" defaultValue="coordinator">
-                {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label} — {r.blurb}</option>)}
-              </select>
-            </div>
-            <fieldset>
-              <legend className="label">Branches</legend>
-              <div className="flex flex-col gap-1.5">
-                {branches.map((b) => (
-                  <label key={b.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="branch_ids" value={b.id} className="size-4 accent-[var(--primary)]" />{b.name}</label>
-                ))}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">Owners see all branches automatically. Other roles only see the branches ticked here.</p>
-            </fieldset>
-            <SubmitButton pendingLabel="Creating invitation…">Create invitation</SubmitButton>
-          </form>
-        </Card>
-      </div>
-
-      {invitations.length > 0 ? (
-        <Card className="mt-4 p-5">
-          <SectionTitle title="Pending invitations" description="Invitations awaiting activation in the last 7 days." />
-          <ul className="mt-3 flex flex-col divide-y divide-border">
-            {invitations.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{i.full_name} · <span className="font-normal text-muted-foreground">{i.email}</span></p>
-                  <p className="text-xs text-muted-foreground">{roleLabel(i.role)} · invited {fmtDate(i.created_at)} by {i.inviter ?? '—'} · expires {fmtDate(i.expires_at)}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <CopyButton value={`${base}/activate?token=${i.token}`} label="Copy link" />
-                  <form action={revokeInvitation}>
-                    <input type="hidden" name="invitation_id" value={i.id} />
-                    <input type="hidden" name="returnTo" value="/users" />
-                    <SubmitButton variant="danger" className="!px-2.5 !py-1 !text-xs" pendingLabel="…">Revoke</SubmitButton>
-                  </form>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
+                )
+              })}
+            </tbody>
+          </table>
+        </TableShell>
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+          Pending account links expire seven days after the staff member is added and can be used once. {invitations.length > 0 ? `${invitations.length} link${invitations.length === 1 ? '' : 's'} awaiting activation.` : 'No links awaiting activation.'}
+        </p>
+      </Card>
 
       <section className="mt-6">
         <SectionTitle title="Role permissions" description="Tick what each role can do. The Facility Owner role is fixed so the practice always keeps an administrator. Changes apply to every user with that role immediately." className="mb-3" />

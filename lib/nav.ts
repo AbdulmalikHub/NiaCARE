@@ -13,12 +13,30 @@ const INTELLIGENCE = ['intelligence.view']
 const ACTIONS = ['actions.manage', 'actions.approve', 'safety.manage']
 const AUDITS = ['audit.conduct', 'intelligence.view']
 const SAFETY_VIEW = ['safety.manage', 'safety.view_all']
+const PATIENTS = ['patients.manage']
+const SPECIALISED = ['specialised.manage']
 const TREATMENT = ['treatment.view_all', 'treatment.manage']
 const FOLLOWUPS = ['followups.view_all', 'followups.manage']
 const APPOINTMENTS = ['appointments.view_all', 'appointments.manage']
+const RECALLS = ['recalls.manage']
 
 const notifications: NavItem = { href: '/notifications', label: 'Notifications', icon: 'bell' }
 const profile: NavItem = { href: '/profile', label: 'My Profile', icon: 'user' }
+
+/* Patient Journey: every section that follows a patient from registration to completed treatment. */
+const patientJourney: NavItem[] = [
+  { href: '/patients', label: 'Patients', icon: 'patients', permissions: PATIENTS },
+  { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList', permissions: TREATMENT },
+  { href: '/appointments', label: 'Appointments', icon: 'calendar', permissions: APPOINTMENTS },
+  { href: '/follow-ups', label: 'Follow-Up Queue', icon: 'phone', permissions: FOLLOWUPS },
+  { href: '/recalls', label: 'Recalls', icon: 'refresh', permissions: RECALLS },
+]
+
+/* Specialised Tracking: multi-session clinical programmes that need their own tracker. */
+const specialisedTracking: NavItem[] = [
+  { href: '/root-canal', label: 'Root Canal Tracker', icon: 'rootcanal', permissions: SPECIALISED },
+  { href: '/braces', label: 'Braces Tracker', icon: 'braces', permissions: SPECIALISED },
+]
 
 const intelligence: NavItem[] = [
   { href: '/intelligence/treatment', label: 'Treatment Performance', icon: 'stethoscope', permissions: INTELLIGENCE },
@@ -45,7 +63,9 @@ function groupsFor(user: SessionUser): NavGroup[] {
 
   if (user.role === 'owner') {
     return [
-      { title: 'Overview', items: [{ href: '/owner', label: 'Practice Overview', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
+      { title: 'Workspace', items: [{ href: '/owner', label: 'Practice Overview', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
+      { title: 'Patient Journey', items: patientJourney },
+      { title: 'Specialised Tracking', items: specialisedTracking },
       { title: 'Intelligence', items: intelligence },
       {
         title: 'Leadership',
@@ -60,7 +80,7 @@ function groupsFor(user: SessionUser): NavGroup[] {
         items: [
           { href: '/billing', label: 'Billing & Subscription', icon: 'wallet', permissions: ['billing.manage'] },
           { href: '/practice', label: 'Practice & Branches', icon: 'building', permissions: ['practice.manage'] },
-          { href: '/users', label: 'Users & Roles', icon: 'users', permissions: ['users.manage'] },
+          { href: '/users', label: 'Team & Roles', icon: 'users', permissions: ['users.manage'] },
           { href: '/settings', label: 'Rules & Targets', icon: 'settings', permissions: ['settings.manage'] },
         ],
       },
@@ -70,23 +90,21 @@ function groupsFor(user: SessionUser): NavGroup[] {
 
   if (user.role === 'manager') {
     return [
-      { title: 'Overview', items: [{ href: '/manager', label: 'Operations Dashboard', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
-      { title: 'Intelligence', items: intelligence },
+      { title: 'Workspace', items: [{ href: '/manager', label: 'Operations Dashboard', icon: 'dashboard', permissions: INTELLIGENCE }, notifications] },
+      { title: 'Patient Journey', items: patientJourney },
+      { title: 'Specialised Tracking', items: specialisedTracking },
       {
         title: 'Operations',
         items: [
-          { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList', permissions: TREATMENT },
-          { href: '/follow-ups', label: 'Follow-ups', icon: 'phone', permissions: FOLLOWUPS },
-          { href: '/appointments', label: 'Appointments', icon: 'calendar', permissions: APPOINTMENTS },
-          { href: '/recalls', label: 'Recalls', icon: 'refresh', permissions: ['recalls.manage'] },
           { href: '/experience', label: 'Complaints', icon: 'message', permissions: ['experience.manage'] },
           { href: '/incidents', label: 'Safety Incidents', icon: 'alert', permissions: SAFETY_VIEW },
           { href: '/ipc-audits', label: 'IPC Audits', icon: 'clipboardCheck', permissions: SAFETY_VIEW },
           { href: '/ipc/findings', label: 'IPC Findings', icon: 'shieldAlert', permissions: SAFETY_VIEW },
         ],
       },
+      { title: 'Intelligence', items: intelligence },
       {
-        title: 'Management',
+        title: 'Leadership',
         items: [
           { href: '/audits', label: 'Quarterly Audits', icon: 'clipboardCheck', permissions: AUDITS },
           { href: '/actions', label: 'Management Actions', icon: 'listChecks', permissions: ACTIONS },
@@ -100,29 +118,25 @@ function groupsFor(user: SessionUser): NavGroup[] {
 
   if (user.role === 'dentist') {
     return [
-      { title: 'My Work', items: [{ href: '/dentist', label: 'My Treatment Tasks', icon: 'dashboard', permissions: ['treatment.manage'] }, { href: '/treatment-plans', label: 'Treatment Plans', icon: 'clipboardList', permissions: TREATMENT }, notifications] },
+      { title: 'Workspace', items: [{ href: '/dentist', label: 'My Treatment Tasks', icon: 'dashboard', permissions: ['treatment.manage'] }, notifications] },
+      { title: 'Patient Journey', items: patientJourney },
+      { title: 'Specialised Tracking', items: specialisedTracking },
       { title: 'Account', items: [profile] },
     ]
   }
 
   if (user.role === 'coordinator') {
     return [
-      { title: 'My Work', items: [{ href: '/coordinator', label: 'My Dashboard', icon: 'dashboard', permissions: ['followups.manage'] }, { href: '/follow-ups', label: 'Follow-ups', icon: 'phone', permissions: FOLLOWUPS }, notifications] },
+      { title: 'Workspace', items: [{ href: '/coordinator', label: 'My Dashboard', icon: 'dashboard', permissions: ['followups.manage'] }, notifications] },
+      { title: 'Patient Journey', items: patientJourney },
       { title: 'Account', items: [profile] },
     ]
   }
 
   if (user.role === 'front_office') {
     return [
-      {
-        title: 'My Work',
-        items: [
-          { href: '/front-office', label: "Today's Work", icon: 'dashboard', permissions: ['appointments.manage'] },
-          { href: '/appointments', label: 'Appointments', icon: 'calendar', permissions: APPOINTMENTS },
-          { href: '/recalls', label: 'Recall List', icon: 'refresh', permissions: ['recalls.manage'] },
-          notifications,
-        ],
-      },
+      { title: 'Workspace', items: [{ href: '/front-office', label: "Today's Work", icon: 'dashboard', permissions: ['appointments.manage'] }, notifications] },
+      { title: 'Patient Journey', items: patientJourney },
       { title: 'Account', items: [profile] },
     ]
   }

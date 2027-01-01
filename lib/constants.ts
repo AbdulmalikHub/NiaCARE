@@ -25,13 +25,15 @@ export function roleHome(role: string) {
 export const PERMISSIONS: { key: string; label: string; group: string }[] = [
   { key: 'intelligence.view', label: 'View practice intelligence dashboards', group: 'Intelligence' },
   { key: 'reports.view', label: 'View and export reports', group: 'Intelligence' },
-  { key: 'treatment.view_all', label: 'View all treatment plans', group: 'Operations' },
-  { key: 'treatment.manage', label: 'Create and update treatment plans', group: 'Operations' },
-  { key: 'followups.view_all', label: 'View all follow-ups across the practice', group: 'Operations' },
-  { key: 'followups.manage', label: 'Record patient follow-ups', group: 'Operations' },
-  { key: 'appointments.view_all', label: 'View all appointments across the practice', group: 'Operations' },
-  { key: 'appointments.manage', label: 'Manage appointments and reminders', group: 'Operations' },
-  { key: 'recalls.manage', label: 'Manage recall list and contacts', group: 'Operations' },
+  { key: 'patients.manage', label: 'Register patients and view patient journeys', group: 'Patient Journey' },
+  { key: 'treatment.view_all', label: 'View all treatment plans', group: 'Patient Journey' },
+  { key: 'treatment.manage', label: 'Create and update treatment plans', group: 'Patient Journey' },
+  { key: 'followups.view_all', label: 'View all follow-ups across the practice', group: 'Patient Journey' },
+  { key: 'followups.manage', label: 'Record patient follow-ups', group: 'Patient Journey' },
+  { key: 'appointments.view_all', label: 'View all appointments across the practice', group: 'Patient Journey' },
+  { key: 'appointments.manage', label: 'Manage appointments and reminders', group: 'Patient Journey' },
+  { key: 'recalls.manage', label: 'Manage recall list and contacts', group: 'Patient Journey' },
+  { key: 'specialised.manage', label: 'Manage root canal and braces tracking cases', group: 'Specialised Tracking' },
   { key: 'experience.manage', label: 'Manage feedback and complaints', group: 'Patient experience' },
   { key: 'safety.view_all', label: 'View safety incidents and IPC findings', group: 'Safety & IPC' },
   { key: 'safety.manage', label: 'Report incidents, investigate and conduct IPC audits', group: 'Safety & IPC' },
@@ -46,19 +48,30 @@ export const PERMISSIONS: { key: string; label: string; group: string }[] = [
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<Role, string[]> = {
   owner: [
-    'intelligence.view', 'reports.view', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
-    'safety.view_all', 'actions.manage', 'actions.approve', 'billing.manage', 'practice.manage', 'users.manage', 'settings.manage',
+    'intelligence.view', 'reports.view', 'patients.manage', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
+    'specialised.manage', 'safety.view_all', 'actions.manage', 'actions.approve', 'billing.manage', 'practice.manage', 'users.manage', 'settings.manage',
   ],
   manager: [
-    'intelligence.view', 'reports.view', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
-    'experience.manage', 'safety.view_all', 'audit.conduct', 'actions.manage', 'billing.manage',
+    'intelligence.view', 'reports.view', 'patients.manage', 'treatment.view_all', 'followups.view_all', 'appointments.view_all',
+    'specialised.manage', 'experience.manage', 'safety.view_all', 'audit.conduct', 'actions.manage', 'billing.manage',
   ],
-  dentist: ['treatment.manage'],
-  coordinator: ['followups.manage'],
-  front_office: ['appointments.manage', 'recalls.manage'],
+  dentist: ['patients.manage', 'treatment.manage', 'specialised.manage'],
+  coordinator: ['patients.manage', 'followups.manage'],
+  front_office: ['patients.manage', 'appointments.manage', 'recalls.manage'],
   ipc: ['safety.manage'],
   super_admin: [],
 }
+
+/** Permissions added after the first release. Applied once to existing practices during migration. */
+export const LATE_PERMISSION_DEFAULTS = ['patients.manage', 'specialised.manage']
+
+export const PATIENT_PAYMENT_TYPES = ['Cash', 'Insurance — HMO', 'Insurance — NHIA', 'Corporate scheme'] as const
+export const PATIENT_GENDERS = ['Female', 'Male'] as const
+
+export const BRACES_STAGES = [
+  'Initial Bonding — Stage 1', 'Alignment — Stage 2', 'Alignment — Stage 3', 'Spacing — Stage 4',
+  'Bite Correction — Stage 5', 'Finishing — Stage 6', 'Debond — Stage 7', 'Retention — Stage 8',
+] as const
 
 /** Roles that can view and manage a facility's subscription and billing. */
 export const BILLING_ROLES: Role[] = ['owner', 'manager']

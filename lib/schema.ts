@@ -119,10 +119,81 @@ CREATE TABLE IF NOT EXISTS patients (
   id TEXT PRIMARY KEY,
   practice_id TEXT NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
   reference TEXT NOT NULL,
+  first_name TEXT,
+  last_name TEXT,
+  phone TEXT,
+  email TEXT,
+  date_of_birth TEXT,
+  gender TEXT,
+  payment_type TEXT,
   home_branch_id TEXT REFERENCES branches(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL,
   UNIQUE(practice_id, reference)
 );
+
+CREATE TABLE IF NOT EXISTS root_canal_cases (
+  id TEXT PRIMARY KEY,
+  practice_id TEXT NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
+  branch_id TEXT NOT NULL REFERENCES branches(id),
+  patient_ref TEXT NOT NULL,
+  treatment_plan_id TEXT REFERENCES treatment_plans(id) ON DELETE SET NULL,
+  tooth_number TEXT NOT NULL,
+  planned_sessions INTEGER NOT NULL DEFAULT 3,
+  next_session_date TEXT,
+  status TEXT NOT NULL DEFAULT 'Active',
+  notes TEXT,
+  created_by TEXT REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_rc_cases ON root_canal_cases(practice_id, branch_id, status);
+
+CREATE TABLE IF NOT EXISTS root_canal_sessions (
+  id TEXT PRIMARY KEY,
+  case_id TEXT NOT NULL REFERENCES root_canal_cases(id) ON DELETE CASCADE,
+  provider_id TEXT REFERENCES users(id),
+  session_number INTEGER NOT NULL,
+  session_date TEXT NOT NULL,
+  procedure_done TEXT NOT NULL,
+  next_session_date TEXT,
+  notes TEXT,
+  created_by TEXT REFERENCES users(id),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rc_sessions ON root_canal_sessions(case_id, session_number);
+
+CREATE TABLE IF NOT EXISTS braces_cases (
+  id TEXT PRIMARY KEY,
+  practice_id TEXT NOT NULL REFERENCES practices(id) ON DELETE CASCADE,
+  branch_id TEXT NOT NULL REFERENCES branches(id),
+  patient_ref TEXT NOT NULL,
+  treatment_plan_id TEXT REFERENCES treatment_plans(id) ON DELETE SET NULL,
+  treatment_start_date TEXT NOT NULL,
+  expected_duration_months INTEGER NOT NULL DEFAULT 18,
+  current_stage TEXT NOT NULL DEFAULT 'Initial Bonding — Stage 1',
+  next_review_date TEXT,
+  status TEXT NOT NULL DEFAULT 'Active',
+  notes TEXT,
+  created_by TEXT REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_braces_cases ON braces_cases(practice_id, branch_id, status);
+
+CREATE TABLE IF NOT EXISTS braces_visits (
+  id TEXT PRIMARY KEY,
+  case_id TEXT NOT NULL REFERENCES braces_cases(id) ON DELETE CASCADE,
+  provider_id TEXT REFERENCES users(id),
+  visit_date TEXT NOT NULL,
+  adjustment_performed TEXT NOT NULL,
+  next_review_date TEXT,
+  notes TEXT,
+  created_by TEXT REFERENCES users(id),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_braces_visits ON braces_visits(case_id, visit_date);
 
 CREATE TABLE IF NOT EXISTS treatment_plans (
   id TEXT PRIMARY KEY,
@@ -579,15 +650,27 @@ CREATE TABLE IF NOT EXISTS app_meta (
 );
 `
 
-/** Additive upgrades for databases created before the platform/billing tables existed. */
+/** Additive upgrades for databases created before the platform/billing tables or patient demographics existed. */
 export function ensureSchemaUpgrades(db: { exec(sql: string): void; prepare(sql: string): { all(): unknown[] } }) {
-  const columns = new Set((db.prepare('PRAGMA table_info(practices)').all() as { name: string }[]).map((c) => c.name))
-  const addColumn = (name: string, definition: string) => {
-    if (!columns.has(name)) db.exec(`ALTER TABLE practices ADD COLUMN ${definition}`)
+  const columnsOf = (table: string) => new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name))
+  const addColumn = (table: string, columns: Set<string>, name: string, definition: string) => {
+    if (!columns.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${definition}`)
   }
-  addColumn('county', 'county TEXT')
-  addColumn('is_platform', 'is_platform INTEGER NOT NULL DEFAULT 0')
-  addColumn('active_status', 'active_status INTEGER NOT NULL DEFAULT 1')
-  addColumn('deletion_status', 'deletion_status TEXT')
-  addColumn('onboarded_at', 'onboarded_at TEXT')
+
+  const practiceColumns = columnsOf('practices')
+  addColumn('practices', practiceColumns, 'county', 'county TEXT')
+  addColumn('practices', practiceColumns, 'is_platform', 'is_platform INTEGER NOT NULL DEFAULT 0')
+  addColumn('practices', practiceColumns, 'active_status', 'active_status INTEGER NOT NULL DEFAULT 1')
+  addColumn('practices', practiceColumns, 'deletion_status', 'deletion_status TEXT')
+  addColumn('practices', practiceColumns, 'onboarded_at', 'onboarded_at TEXT')
+
+  const patientColumns = columnsOf('patients')
+  addColumn('patients', patientColumns, 'first_name', 'first_name TEXT')
+  addColumn('patients', patientColumns, 'last_name', 'last_name TEXT')
+  addColumn('patients', patientColumns, 'phone', 'phone TEXT')
+  addColumn('patients', patientColumns, 'email', 'email TEXT')
+  addColumn('patients', patientColumns, 'date_of_birth', 'date_of_birth TEXT')
+  addColumn('patients', patientColumns, 'gender', 'gender TEXT')
+  addColumn('patients', patientColumns, 'payment_type', 'payment_type TEXT')
+  db.exec('CREATE INDEX IF NOT EXISTS idx_patients_name ON patients(practice_id, last_name, first_name)')
 }

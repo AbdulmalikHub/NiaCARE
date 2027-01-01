@@ -4,6 +4,7 @@ import { all, get, inClause } from '@/lib/db'
 import { fmtDate, todayStr } from '@/lib/dates'
 import { addQuery, one, type SP } from '@/lib/params'
 import { FOLLOWUP_TYPES } from '@/lib/constants'
+import { patientIdByRef } from '@/lib/patients'
 import { Flash } from '@/components/flash'
 import { Badge, Card, EmptyState, PageHeader, Tabs, btn, statusBadgeTone } from '@/components/ui'
 import { FollowUpForm } from './follow-up-form'
@@ -79,6 +80,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
     today, today, user.practiceId, ...inClause('branch_id', branchIds).params, ...(viewAll ? [] : [user.id]),
   ) ?? { overdue: 0, today: 0, open: 0, escalated: 0 }
 
+  const patientIds = patientIdByRef(user.practiceId, rows.map((r) => r.patient_ref))
   const responsibleOptions = all<{ id: string; name: string }>(`SELECT id, full_name AS name FROM users WHERE practice_id = ? AND role IN ('coordinator','manager') AND is_active = 1 ORDER BY full_name`, user.practiceId)
   const currentPath = addQuery('/follow-ups', sp)
   const canRecord = can(user, 'followups.manage')
@@ -152,7 +154,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-bold">{f.patient_ref}</span>
+                        {patientIds.get(f.patient_ref) ? <Link href={`/patients/${patientIds.get(f.patient_ref)}`} className="font-mono text-sm font-bold text-primary hover:underline">{f.patient_ref}</Link> : <span className="font-mono text-sm font-bold">{f.patient_ref}</span>}
                         <Badge tone="primary">{f.type}</Badge>
                         <Badge tone={statusBadgeTone(f.status)}>{f.status}</Badge>
                         {overdue ? <Badge tone="critical">Overdue {fmtDate(f.due_date)}</Badge> : <Badge tone="neutral">Due {fmtDate(f.due_date)}</Badge>}

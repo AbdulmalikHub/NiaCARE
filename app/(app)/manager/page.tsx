@@ -202,7 +202,7 @@ export default async function ManagerDashboard({ searchParams }: { searchParams:
           )}
         </Card>
         <Card className="p-5">
-          <SectionTitle title="Recent activity" description="Latest changes recorded in NiaCare." />
+          <SectionTitle title="Recent activity" description="Latest changes recorded in NIA Quality Care." />
           {recentActivity.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">No activity recorded yet.</p>
           ) : (

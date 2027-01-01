@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* NiaCare design tokens — deep purple identity, lime action highlights, white work surface */
+/* NIA Quality Care design tokens — brand purple, brand lime highlight, white work surface */
 :root {
   --background: #ffffff;
   --surface: #f5f5f7;
@@ -10,15 +10,15 @@
   --border: #e7e5ee;
   --border-strong: #d5d1e2;
 
-  --primary: #3f006e;
-  --primary-deep: #2b004c;
+  --primary: #38006b;
+  --primary-deep: #26004a;
   --primary-soft: #f4ecfa;
   --primary-muted: #7a5a99;
   --primary-foreground: #ffffff;
 
-  --lime: #bedf48;
-  --lime-soft: #f2f8dc;
-  --lime-foreground: #22093a;
+  --lime: #b6dd3c;
+  --lime-soft: #f1f8d9;
+  --lime-foreground: #1f0838;
 
   --success: #1d7a4d;
   --success-bg: #e6f4ec;
@@ -70,6 +70,7 @@
   }
   html {
     -webkit-font-smoothing: antialiased;
+    scroll-padding-top: 4.5rem;
   }
   body {
     background: var(--surface);

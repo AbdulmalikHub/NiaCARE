@@ -13,7 +13,7 @@ export default async function PlatformOnboardPage() {
       <PageHeader
         eyebrow="Platform Console"
         title="Onboard Facility"
-        description="Add a new dental facility to the NiaCare platform. Onboarding creates the facility record, its first billing cycle and the Facility Owner’s sign-in."
+        description="Add a new dental facility to the NIA Quality Care platform. Onboarding creates the facility record, its first billing cycle and the Facility Owner’s sign-in."
       />
       <div className="max-w-[680px]">
         <OnboardForm feeLabel={fmtUsd(SUBSCRIPTION_FEE_USD)} firstDueLabel={fmtDate(firstDue)} />

@@ -5,6 +5,7 @@ import { hashPassword } from './auth'
 import { DEFAULT_ROLE_PERMISSIONS, ROLES, type Role } from './constants'
 import { BILLING_CYCLE_DAYS, SUBSCRIPTION_FEE_USD } from './billing'
 import { DEFAULT_KPI_TARGETS, DEFAULT_RULES } from './rules'
+import { generateDemographics } from './patient-seed'
 
 export const PLATFORM_PRACTICE_CODE = 'NIA-PLATFORM'
 export const PLATFORM_ADMIN_EMAIL = 'platform@niahealthcare.co.ke'
@@ -183,7 +184,10 @@ function seedExtraFacility(spec: {
   for (let i = 1; i <= spec.patientCount; i++) {
     const ref = `${spec.patientPrefix}-${1000 + i}`
     patientRefs.push(ref)
-    insert('patients', { id: newId('pat'), practice_id: practiceId, reference: ref, home_branch_id: branchId, created_at: stampFor(addDays(todayStr(), -(spec.onboardedDaysAgo - i * 9)), 10) })
+    insert('patients', {
+      id: newId('pat'), practice_id: practiceId, reference: ref, ...generateDemographics(`${practiceId}:${ref}`),
+      home_branch_id: branchId, created_at: stampFor(addDays(todayStr(), -(spec.onboardedDaysAgo - i * 9)), 10),
+    })
   }
   spec.plans.forEach((plan, i) => {
     const date = addDays(todayStr(), -plan.daysAgo)

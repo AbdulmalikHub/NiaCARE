@@ -1,9 +1,11 @@
+import Link from 'next/link'
 import { allowedBranchIds, branchOptions, requirePermission } from '@/lib/auth'
 import { all, get, inClause } from '@/lib/db'
 import { addDays, fmtDate, todayStr } from '@/lib/dates'
 import { getRules } from '@/lib/rules'
 import { addQuery, one, periodFrom, type SP } from '@/lib/params'
 import { RECALL_OUTCOMES, RECALL_TYPES } from '@/lib/constants'
+import { patientIdByRef } from '@/lib/patients'
 import { createRecall, recordRecallOutcome } from '@/app/actions/ops'
 import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
@@ -54,6 +56,7 @@ export default async function RecallsPage({ searchParams }: { searchParams: Prom
      WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 120`, ...params,
   )
 
+  const patientIds = patientIdByRef(user.practiceId, rows.map((r) => r.patient_ref))
   const counts = get<{ due: number; overdue: number; escalated: number; upcoming: number }>(
     `SELECT
        SUM(CASE WHEN due_date <= ? AND status IN ('Due','Contacted','Overdue') THEN 1 ELSE 0 END) AS due,
@@ -143,7 +146,7 @@ export default async function RecallsPage({ searchParams }: { searchParams: Prom
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-bold">{r.patient_ref}</span>
+                        {patientIds.get(r.patient_ref) ? <Link href={`/patients/${patientIds.get(r.patient_ref)}`} className="font-mono text-sm font-bold text-primary hover:underline">{r.patient_ref}</Link> : <span className="font-mono text-sm font-bold">{r.patient_ref}</span>}
                         <Badge tone={statusBadgeTone(r.status)}>{r.status}</Badge>
                         <Badge tone={overdue ? 'critical' : 'neutral'}>Due {fmtDate(r.due_date)}</Badge>
                         <span className="text-sm text-foreground">{r.recall_type}</span>

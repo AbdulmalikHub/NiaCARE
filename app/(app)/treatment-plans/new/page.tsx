@@ -1,14 +1,25 @@
 import Link from 'next/link'
 import { branchOptions, can, requirePermission } from '@/lib/auth'
-import { all } from '@/lib/db'
+import { all, get } from '@/lib/db'
 import { todayStr } from '@/lib/dates'
+import { patientIdByRef } from '@/lib/patients'
+import { one, type SP } from '@/lib/params'
 import { PRIORITIES, TREATMENT_CATEGORIES } from '@/lib/constants'
 import { createTreatmentPlan } from '@/app/actions/ops'
 import { SubmitButton } from '@/components/form'
 import { Card, PageHeader, btn } from '@/components/ui'
 
-export default async function NewTreatmentPlanPage() {
+export default async function NewTreatmentPlanPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission('treatment.manage')
+  const sp = await searchParams
+  const presetPatientRef = one(sp, 'patient') ?? ''
+  const presetBranch = one(sp, 'branch') ?? ''
+  const patient = presetPatientRef
+    ? get<{ reference: string; first_name: string | null; last_name: string | null }>(
+        'SELECT reference, first_name, last_name FROM patients WHERE practice_id = ? AND reference = ?', user.practiceId, presetPatientRef.toUpperCase(),
+      )
+    : undefined
+  const patientRecordId = patient ? patientIdByRef(user.practiceId, [patient.reference]).get(patient.reference) : undefined
   const branches = branchOptions(user)
   const clinicians = all<{ id: string; full_name: string; role: string }>(
     `SELECT id, full_name, role FROM users WHERE practice_id = ? AND role IN ('dentist','manager') AND is_active = 1 ORDER BY CASE role WHEN 'dentist' THEN 0 ELSE 1 END, full_name`, user.practiceId,
@@ -18,18 +29,22 @@ export default async function NewTreatmentPlanPage() {
       <PageHeader
         title="New treatment plan"
         description="Record a presented treatment plan. Once saved it enters the Presented state and appears in the clinician’s task list and treatment intelligence."
-        actions={<Link href="/treatment-plans" className={btn.secondary}>Back to plans</Link>}
+        actions={<Link href={patientRecordId ? `/patients/${patientRecordId}` : '/treatment-plans'} className={btn.secondary}>{patientRecordId ? 'Back to patient' : 'Back to plans'}</Link>}
       />
       <Card className="p-6">
         <form action={createTreatmentPlan} className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="patient_ref" className="label">Patient reference</label>
-            <input id="patient_ref" name="patient_ref" required placeholder="PT-1001" className="field font-mono" autoComplete="off" />
-            <p className="mt-1 text-xs text-muted-foreground">Minimal identifier only — no names or clinical notes are required in NiaCare.</p>
+            <input id="patient_ref" name="patient_ref" required placeholder="PT-1001" className="field font-mono" autoComplete="off" defaultValue={patient?.reference ?? presetPatientRef} />
+            <p className="mt-1 text-xs text-muted-foreground">
+              {patient
+                ? `Creating a plan for ${patient.first_name ?? ''} ${patient.last_name ?? ''}`.trim() + ` (${patient.reference}).`
+                : 'Use the patient number shown on the patient record, for example PT-1001.'}
+            </p>
           </div>
           <div>
             <label htmlFor="branch_id" className="label">Branch</label>
-            <select id="branch_id" name="branch_id" required className="field" defaultValue={branches.length === 1 ? branches[0].id : ''}>
+            <select id="branch_id" name="branch_id" required className="field" defaultValue={presetBranch && branches.some((b) => b.id === presetBranch) ? presetBranch : branches.length === 1 ? branches[0].id : ''}>
               <option value="" disabled>Select branch</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>

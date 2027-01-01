@@ -5,7 +5,7 @@ import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
-  AlertTriangle, BarChart3, Bell, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, LayoutDashboard, ListChecks,
+  AlertTriangle, BarChart3, Bell, Braces, Building2, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Drill, LayoutDashboard, ListChecks,
   MessageCircle, Menu, PhoneCall, PlusCircle, RefreshCcw, Settings, ShieldAlert, Stethoscope, UserRound, Users, X, LogOut, Wallet, TrendingUp, Globe2, Lock,
 } from 'lucide-react'
 import type { NavGroup } from '@/lib/nav'
@@ -16,6 +16,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidt
   shieldAlert: ShieldAlert, listChecks: ListChecks, clipboardCheck: ClipboardCheck, chart: BarChart3, building: Building2, users: Users,
   settings: Settings, user: UserRound, clipboardList: ClipboardList, phone: PhoneCall, calendar: CalendarDays, alert: AlertTriangle, plus: PlusCircle,
   wallet: Wallet, buildings: Building2, trend: TrendingUp, globe: Globe2, lock: Lock,
+  patients: UserRound, rootcanal: Drill, braces: Braces,
 }
 
 export type ShellContextBadge = { label: string; tone: 'good' | 'warning' | 'critical' | 'neutral' }
@@ -83,12 +84,12 @@ export function AppShell({
     <div className="flex h-full flex-col bg-primary text-white">
       <div className="flex items-center justify-between px-5 pb-5 pt-5">
         <Link href={homeHref} className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white p-2">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
             <Image src="/nia-mark.webp" alt="" width={44} height={44} className="size-full object-contain" />
           </span>
           <span>
-            <span className="block text-lg font-extrabold leading-tight tracking-tight">NiaCare</span>
-            <span className="block max-w-[170px] truncate text-[11px] font-medium text-white/60">{variant === 'platform' ? 'Developer Console' : 'Dental System'}</span>
+            <span className="block text-[17px] font-extrabold leading-tight tracking-tight">NIA Quality Care</span>
+            <span className="block max-w-[172px] truncate text-[10.5px] font-medium uppercase tracking-[0.08em] text-white/55">{variant === 'platform' ? 'Developer Console' : 'Dental Facility System'}</span>
           </span>
         </Link>
         <button type="button" className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">

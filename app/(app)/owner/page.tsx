@@ -65,7 +65,7 @@ export default async function OwnerDashboard({ searchParams }: { searchParams: P
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Overall practice health</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className="relative flex size-4"><span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-30" /><span className="relative inline-flex size-4 rounded-full bg-current" /></span>
+              <span className="inline-flex size-4 rounded-full bg-current" aria-hidden="true" />
               <h2 className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">{health.label}</h2>
               <StatusPill status={health.status} label={health.status === 'healthy' ? 'Healthy' : health.status === 'attention' ? 'Needs attention' : 'Action required'} />
             </div>

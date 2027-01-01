@@ -33,8 +33,8 @@ export default async function LockedPage() {
             <Image src="/nia-mark.webp" alt="" width={44} height={44} className="size-full object-contain" />
           </span>
           <span>
-            <span className="block text-lg font-extrabold leading-tight tracking-tight">NiaCare</span>
-            <span className="block text-[11px] font-medium text-white/60">Dental System</span>
+            <span className="block text-[17px] font-extrabold leading-tight tracking-tight">NIA Quality Care</span>
+            <span className="block text-[10.5px] font-medium uppercase tracking-[0.08em] text-white/55">Dental Facility System</span>
           </span>
         </div>
         <div className="mx-4 rounded-xl bg-white/8 px-3.5 py-3 ring-1 ring-inset ring-white/10">
@@ -68,7 +68,7 @@ export default async function LockedPage() {
             <span className="flex size-7 items-center justify-center rounded-lg bg-white p-1 ring-1 ring-border">
               <Image src="/nia-mark.webp" alt="" width={28} height={28} className="size-full object-contain" />
             </span>
-            NiaCare · {user.practiceName}
+            NIA Quality Care · {user.practiceName}
           </span>
           <form action={signOutAction}>
             <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-foreground">

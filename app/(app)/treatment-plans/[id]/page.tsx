@@ -10,6 +10,7 @@ import { SubmitButton } from '@/components/form'
 import { Flash } from '@/components/flash'
 import { Badge, Card, DetailRow, PageHeader, SectionTitle, btn, statusBadgeTone } from '@/components/ui'
 import type { SP } from '@/lib/params'
+import { patientIdByRef } from '@/lib/patients'
 
 const TRANSITIONS: Record<string, { status: string; label: string; tone: string }[]> = {
   Presented: [
@@ -72,6 +73,7 @@ export default async function TreatmentPlanDetailPage({ params, searchParams }: 
     `SELECT f.id, f.type, f.due_date, f.status, f.outcome, u.full_name AS assigned_name FROM follow_ups f LEFT JOIN users u ON u.id = f.assigned_to
      WHERE f.treatment_plan_id = ? ORDER BY f.due_date DESC`, plan.id,
   )
+  const patientId = patientIdByRef(user.practiceId, [plan.patient_ref]).get(plan.patient_ref)
   const rules = getRules(user.practiceId)
   const transitions = canManage ? (TRANSITIONS[plan.status] ?? []) : []
 
@@ -93,7 +95,7 @@ export default async function TreatmentPlanDetailPage({ params, searchParams }: 
         <Card className="p-5 lg:col-span-2">
           <SectionTitle title="Plan record" description="Minimal patient reference, treatment details and progression timestamps." />
           <dl className="mt-3 divide-y divide-border">
-            <DetailRow label="Patient reference"><span className="font-mono font-semibold">{plan.patient_ref}</span></DetailRow>
+            <DetailRow label="Patient reference">{patientId ? <Link href={`/patients/${patientId}`} className="font-mono font-semibold text-primary hover:underline">{plan.patient_ref}</Link> : <span className="font-mono font-semibold">{plan.patient_ref}</span>}</DetailRow>
             <DetailRow label="Branch">{plan.branch_name}</DetailRow>
             <DetailRow label="Responsible clinician">{plan.clinician_name ?? '—'}</DetailRow>
             <DetailRow label="Priority"><Badge tone={plan.priority === 'High' ? 'critical' : plan.priority === 'Low' ? 'neutral' : 'warning'}>{plan.priority}</Badge></DetailRow>

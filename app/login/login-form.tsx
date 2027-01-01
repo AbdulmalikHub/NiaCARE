@@ -52,7 +52,7 @@ export function LoginForm({
           </span>
           <div>
             <h2 className="text-xl font-extrabold tracking-tight text-foreground">Developer Access</h2>
-            <p className="text-xs font-medium text-muted-foreground">Platform-level access for NiaCare developers and operators. Not a facility account.</p>
+            <p className="text-xs font-medium text-muted-foreground">Platform-level access for NIA Quality Care developers and operators. Not a facility account.</p>
           </div>
         </div>
 
@@ -88,7 +88,7 @@ export function LoginForm({
     <div>
       <div className="card p-7">
         <h2 className="text-2xl font-extrabold tracking-tight text-foreground">Welcome back</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Sign in to NiaCare · {facilityName}.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Sign in to NIA Quality Care · {facilityName}.</p>
         {notice ? <p className="mt-4 rounded-lg bg-success-bg px-3 py-2 text-sm font-medium text-success">{notice}</p> : null}
         {state.error ? <p role="alert" className="mt-4 rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{state.error}</p> : null}
 
